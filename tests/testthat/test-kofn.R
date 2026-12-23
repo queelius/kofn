@@ -266,15 +266,21 @@ test_that("single-component system works", {
 })
 
 
-test_that("series system (k = 1) works for exponential", {
-  model <- kofn(k = 1, m = 3)
-  gen <- rdata(model)
-  set.seed(42)
-  df <- gen(theta = c(0.5, 0.3, 0.2), n = 100)
+test_that("series systems (k = 1) have the closed-form likelihood", {
+  # A series of exponentials is exponential with the summed rate, and a series
+  # of Weibulls with common shape is Weibull. m = 2 once had a wrong density.
+  t_obs <- c(0.2, 0.7, 1.1)
+  df <- data.frame(t = t_obs, omega = "exact")
+  for (m in 2:3) {
+    rates <- c(0.5, 0.3, 0.2)[seq_len(m)]
+    expect_equal(loglik(kofn(k = 1, m = m))(df, rates),
+                 sum(dexp(t_obs, sum(rates), log = TRUE)))
 
-  ll <- loglik(model)
-  val <- ll(df, c(0.5, 0.3, 0.2))
-  expect_true(is.finite(val))
+    scales <- c(1, 2, 3)[seq_len(m)]
+    weibull <- kofn(k = 1, m = m, component = flexhaz::dfr_weibull())
+    expect_equal(loglik(weibull)(df, as.vector(rbind(2, scales))),
+                 sum(dweibull(t_obs, 2, sum(scales^-2)^(-1 / 2), log = TRUE)))
+  }
 })
 
 
