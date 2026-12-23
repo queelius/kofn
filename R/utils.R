@@ -84,8 +84,7 @@ solve_mle <- function(neg_ll, par0, n_par, n_starts = 5L, nobs = NULL) {
       res2 <- tryCatch(fallback(prob_log, log(pmax(init, 1e-10))),
                         error = function(e) NULL)
       if (!is.null(res2)) {
-        # Transform back to original scale
-        res2$theta.hat <- exp(res2$theta.hat)
+        res2 <- from_log_scale(res2)
         res2$loglike <- loglike(res2$theta.hat)
         if (is.null(res) || res2$loglike > res$loglike) {
           res <- res2
@@ -113,4 +112,16 @@ solve_mle <- function(neg_ll, par0, n_par, n_starts = 5L, nobs = NULL) {
   }
 
   best
+}
+
+# Re-express an MLE of log(theta) as an MLE of theta. At a maximum the score is
+# zero, so the delta method is exact for the observed information:
+# with D = diag(theta), vcov = D V D and info = D^-1 I D^-1.
+from_log_scale <- function(fit) {
+  theta <- exp(fit$theta.hat)
+  scale <- outer(theta, theta)
+  fit$theta.hat <- theta
+  if (!is.null(fit$sigma)) fit$sigma <- fit$sigma * scale
+  if (!is.null(fit$info)) fit$info <- fit$info / scale
+  fit
 }

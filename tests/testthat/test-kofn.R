@@ -532,3 +532,15 @@ test_that("interval-censored rows without an upper-bound column error informativ
   ll_gen <- loglik(model_gen)
   expect_error(ll_gen(df_bad, c(1, 0.5, 0.3)), "interval")
 })
+
+test_that("solve_mle reports the right standard error from its fallback solver", {
+  x <- qexp(ppoints(100), 0.5)
+  rate <- 1 / mean(x)
+  # An infinite value away from the optimum stops L-BFGS-B, so solve_mle falls
+  # back to Nelder-Mead on the log scale.
+  neg_ll <- function(r) if (r < 0.4) Inf else -sum(dexp(x, r, log = TRUE))
+  fit <- suppressWarnings(solve_mle(neg_ll, par0 = 3, n_par = 1, n_starts = 1L))
+
+  expect_equal(as.numeric(coef(fit)), rate, tolerance = 1e-3)
+  expect_equal(as.numeric(sqrt(vcov(fit))), rate / 10, tolerance = 1e-2)
+})

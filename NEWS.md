@@ -1,3 +1,10 @@
+# kofn (development version)
+
+* Standard errors, `vcov()` and `confint()` are now correct when `fit()` or
+  `solve_mle()` uses its Nelder-Mead fallback. The fallback fits on the log
+  scale. The estimate was converted back but its covariance was not. This
+  affected many ordinary fits, so refit any model whose standard errors matter.
+
 # kofn 0.4.0
 
 ## Breaking changes
