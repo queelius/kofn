@@ -53,8 +53,8 @@ weibull_w_j <- function(t, shapes, scales, j) {
 #' @keywords internal
 weibull_S_sys <- function(t, shapes, scales) {
   if (t <= 0) return(1)
-  1 - exp(sum(stats::pweibull(t, shape = shapes, scale = scales,
-                               log.p = TRUE)))
+  -expm1(sum(stats::pweibull(t, shape = shapes, scale = scales,
+                             log.p = TRUE)))
 }
 
 
@@ -246,7 +246,8 @@ hess_loglik.wei_kofn <- function(model, ...) {
 #'   \item{\code{"em"}}{EM algorithm for parallel systems (k = m only).
 #'     Treats the identity of the last-failing component as latent data.
 #'     Uses truncated Weibull moments for the E-step and profile
-#'     optimization over shape with closed-form scale for the M-step.}
+#'     optimization over shape with closed-form scale for the M-step.
+#'     Needs exact system lifetimes: censored rows are an error.}
 #'   \item{\code{"mle"}}{Direct MLE via L-BFGS-B with Nelder-Mead fallback.
 #'     Works for any k-out-of-n structure.}
 #' }
@@ -321,6 +322,11 @@ em_solver <- function(model, ll_fn, ...) {
     t_obs <- df[[lt]]
     n <- length(t_obs)
     stopifnot(n > 0, all(t_obs > 0))
+    # The E-step conditions on a failure at t, which a censored row does not have
+    if (model$omega %in% names(df) && !all(df[[model$omega]] %in% "exact")) {
+      stop("the EM algorithm needs exact system lifetimes; ",
+           "use kofn(..., method = \"mle\") for censored data")
+    }
 
     # --- Default initialization ---
     if (is.null(par0)) {

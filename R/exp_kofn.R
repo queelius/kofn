@@ -101,7 +101,8 @@ loglik.exp_kofn <- function(model, ...) {
       }
 
       t_obs <- df[[lt]]
-      omega_vals <- as.character(df[[om]])
+      omega_vals <- observation_types(
+        df, om, c("exact", "right", "left", "interval"))
       comps <- seq_len(m)
       ll <- 0
 
@@ -153,7 +154,8 @@ loglik.exp_kofn <- function(model, ...) {
         stop(sprintf("Expected %d parameters but got %d", m, length(par)))
       }
       t_obs <- df[[lt]]
-      omega_vals <- as.character(df[[om]])
+      omega_vals <- observation_types(
+        df, om, c("exact", "right", "left", "interval"))
       lt_up_avail <- (lt_up %in% names(df))
       t_upper <- if (lt_up_avail) df[[lt_up]] else NULL
       dgp <- kofn_dgp(k, m, model$component, par)

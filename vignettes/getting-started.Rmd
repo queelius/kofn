@@ -129,7 +129,8 @@ ll_s1(df_s1, c(1, 2, 3))
 ## Masked cause-of-failure
 
 When you observe system failure and a candidate set (superset of the
-truly-failed components) rather than knowing which components failed:
+truly-failed components) rather than knowing which components failed.
+The masked likelihood takes exact and right-censored system lifetimes:
 
 ```{r}
 rgen <- rdata_masked(model)

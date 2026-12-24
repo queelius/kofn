@@ -45,6 +45,10 @@
 #' For parallel systems (\code{k = m}), the candidate set must be
 #' \code{\{1, \ldots, m\}} and the likelihood equals the system density.
 #'
+#' Rows must be \code{"exact"} or \code{"right"}. A right-censored row
+#' contributes the system survival probability. Left- and interval-censored
+#' rows are an error.
+#'
 #' The function uses the exponential or Weibull distribution functions
 #' directly (not the IE expansion), so it works for any family supported
 #' by \code{\link{parse_params}}.
@@ -81,7 +85,7 @@ loglik_masked <- function(model, candset = "c", ...) {
     scales <- pp$scales
 
     t_obs <- df[[lt]]
-    omega_vals <- as.character(df[[om]])
+    omega_vals <- observation_types(df, om, c("exact", "right"))
     n <- length(t_obs)
 
     # Extract candidate set matrix
@@ -94,17 +98,14 @@ loglik_masked <- function(model, candset = "c", ...) {
     ll <- 0
     for (i in seq_len(n)) {
       if (omega_vals[i] != "exact") {
-        # For non-exact observations, fall back to marginal system survival
-        # (masking info not applicable for censored obs)
-        if (omega_vals[i] == "right") {
-          if (is.null(dgp)) {
-            dgp <- kofn_dgp(k, m, component, par)
-            surv_fn <- algebraic.dist::surv(dgp)
-          }
-          S_sys <- surv_fn(t_obs[i])
-          if (S_sys <= 0) return(-Inf)
-          ll <- ll + log(S_sys)
+        # Right-censored: system survival (masking does not apply)
+        if (is.null(dgp)) {
+          dgp <- kofn_dgp(k, m, component, par)
+          surv_fn <- algebraic.dist::surv(dgp)
         }
+        S_sys <- surv_fn(t_obs[i])
+        if (S_sys <= 0) return(-Inf)
+        ll <- ll + log(S_sys)
         next
       }
 
@@ -174,7 +175,8 @@ loglik_masked <- function(model, candset = "c", ...) {
 #' @param ... Additional arguments (currently unused).
 #' @return A function \code{function(theta, n, p_mask = 0, observe = NULL)}
 #'   returning a data frame with columns for system lifetime, observation
-#'   type, and Boolean candidate set indicators.
+#'   type, and Boolean candidate set indicators. Interval-censored rows add
+#'   the upper-bound column.
 #'
 #' @examples
 #' model <- kofn(k = 2, m = 4, component = dfr_exponential())
@@ -222,10 +224,12 @@ rdata_masked <- function(model, candset = "c", ...) {
     if (is.null(observe)) observe <- observe_exact()
     obs_t      <- numeric(n)
     omega_vals <- character(n)
+    t_upper_vals <- rep(NA_real_, n)
     for (i in seq_len(n)) {
       obs <- observe(sys_times[i])
-      obs_t[i]      <- obs$t
-      omega_vals[i] <- obs$omega
+      obs_t[i]        <- obs$t
+      omega_vals[i]   <- obs$omega
+      t_upper_vals[i] <- obs$t_upper
     }
 
     # Generate candidate failed sets
@@ -245,6 +249,9 @@ rdata_masked <- function(model, candset = "c", ...) {
     # Build data frame
     df <- data.frame(obs_t, omega_vals, stringsAsFactors = FALSE)
     names(df) <- c(lt, om)
+    if (any(omega_vals == "interval")) {
+      df[[model$lifetime_upper]] <- t_upper_vals
+    }
     for (j in seq_len(m)) {
       df[[paste0(candset, j)]] <- cand_matrix[, j]
     }

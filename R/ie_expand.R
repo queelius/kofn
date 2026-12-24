@@ -151,5 +151,6 @@ F_sys_exp <- function(t, par) {
 #' @seealso [F_sys_exp()] for the CDF.
 #' @export
 S_sys_exp <- function(t, par) {
-  1 - F_sys_exp(t, par)
+  # 1 - F_sys loses all digits once the survival is below 1e-16
+  -expm1(sum(stats::pexp(t, rate = par, log.p = TRUE)))
 }

@@ -125,3 +125,19 @@ from_log_scale <- function(fit) {
   if (!is.null(fit$info)) fit$info <- fit$info / scale
   fit
 }
+
+
+# Observation type of each row. A row that a likelihood cannot use is an error:
+# skipping it would change the answer without a sign.
+observation_types <- function(df, omega, allowed) {
+  if (!(omega %in% names(df))) {
+    stop(sprintf("data has no observation type column '%s'", omega))
+  }
+  types <- as.character(df[[omega]])
+  unknown <- setdiff(types, allowed)
+  if (length(unknown) > 0L) {
+    stop(sprintf("unsupported observation type '%s': expected %s", unknown[1],
+                 paste(allowed, collapse = ", ")))
+  }
+  types
+}

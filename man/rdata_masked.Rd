@@ -16,7 +16,8 @@ rdata_masked(model, candset = "c", ...)
 \value{
 A function \code{function(theta, n, p_mask = 0, observe = NULL)}
 returning a data frame with columns for system lifetime, observation
-type, and Boolean candidate set indicators.
+type, and Boolean candidate set indicators. Interval-censored rows add
+the upper-bound column.
 }
 \description{
 Returns a closure that generates system lifetime data with candidate

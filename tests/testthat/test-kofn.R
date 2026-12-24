@@ -214,6 +214,42 @@ test_that("exponential loglik handles right-censored observations", {
   # The log-likelihood at true params should be approximately maximized.
   val_wrong <- ll(df, c(2.0, 2.0))
   expect_true(val > val_wrong)
+
+  # Far in the tail the slowest component decides: 1 - F rounds to zero here
+  tail <- data.frame(t = 60, omega = "right")
+  expect_equal(ll(tail, c(1, 2)), -60)
+  wei <- kofn(k = 2, m = 2, component = dfr_weibull())
+  expect_equal(loglik(wei)(tail, c(1, 1, 1, 0.5)), -60)
+})
+
+
+test_that("rows a likelihood cannot use are an error, not skipped", {
+  rates <- c(0.5, 0.3, 0.2)
+  parallel <- kofn(k = 3, m = 3)
+  series <- kofn(k = 1, m = 3)
+  row <- function(omega) {
+    data.frame(t = 1, t_upper = 2, omega = omega, c1 = TRUE, c2 = TRUE, c3 = FALSE)
+  }
+
+  expect_error(loglik(parallel)(row("Right"), rates))
+  expect_error(loglik(parallel)(data.frame(t = 1), rates))
+  expect_error(loglik_masked(series)(row("left"), rates))
+  expect_error(loglik_masked(series)(row("interval"), rates))
+
+  # The EM algorithm used to treat a censoring time as a failure time
+  em <- kofn(k = 2, m = 2, component = dfr_weibull(), method = "em")
+  set.seed(1)
+  df <- rdata(em)(c(1.5, 2.0, 2.0, 3.0), n = 20,
+                  observe = observe_right_censor(tau = 2.5))
+  expect_error(fit(em)(df, n_starts = 1L))
+})
+
+
+test_that("masked interval data keeps both ends of the interval", {
+  set.seed(1)
+  df <- rdata_masked(kofn(k = 2, m = 3))(c(0.5, 0.3, 0.2), n = 5,
+                                         observe = observe_periodic(delta = 2))
+  expect_equal(df$t_upper, df$t + 2)
 })
 
 

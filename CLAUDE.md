@@ -78,7 +78,7 @@ Ordered from least to most informative:
 - **Exponential** (`R/exp_kofn.R`): IE expansion for parallel, general
   critical-state enumeration for arbitrary k. Direct MLE via L-BFGS-B
   with Nelder-Mead fallback.
-- **Weibull** (`R/wei_kofn.R`): EM algorithm (E-step via incomplete
+- **Weibull** (`R/wei_kofn.R`): EM algorithm for exact lifetimes only (E-step via incomplete
   gamma, M-step via profile optimization) or direct MLE. Truncated
   moments in `R/truncated_moments.R`.
 - **Scheme 1** (`R/scheme1.R`): Periodic inspection likelihood for

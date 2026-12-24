@@ -23,7 +23,8 @@ Returns a closure that fits the model to data. Two methods are available:
 \item{\code{"em"}}{EM algorithm for parallel systems (k = m only).
 Treats the identity of the last-failing component as latent data.
 Uses truncated Weibull moments for the E-step and profile
-optimization over shape with closed-form scale for the M-step.}
+optimization over shape with closed-form scale for the M-step.
+Needs exact system lifetimes: censored rows are an error.}
 \item{\code{"mle"}}{Direct MLE via L-BFGS-B with Nelder-Mead fallback.
 Works for any k-out-of-n structure.}
 }
