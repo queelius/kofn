@@ -30,12 +30,9 @@ inspection. Each observation yields the exact system failure time and
 interval-censored component failure times.
 }
 \details{
-Note: The Scheme 1 likelihood uses a composite approximation that
-treats the system density and component interval contributions as
-independent. This works well for k >= 2 but is unreliable for
-series systems (k = 1), where surviving components' intervals should
-be conditioned on survival past T_sys. For series systems, use the
-\code{maskedcauses} package instead.
+When \code{k < m}, some components are still working when the system
+fails. The simulated inspections continue after system failure, so these
+components get a finite interval too.
 }
 \examples{
 model <- kofn(k = 2, m = 2, component = dfr_exponential())

@@ -7,14 +7,14 @@
 weibull_S_sys(t, shapes, scales)
 }
 \arguments{
-\item{t}{Numeric scalar. Time point.}
+\item{t}{Numeric vector of times.}
 
 \item{shapes}{Numeric vector. Weibull shape parameters.}
 
 \item{scales}{Numeric vector. Weibull scale parameters.}
 }
 \value{
-Numeric scalar S_sys(t).
+Numeric vector S_sys(t).
 }
 \description{
 Computes S_sys(t) = 1 - prod_j F_j(t) for a parallel system.

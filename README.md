@@ -30,7 +30,7 @@ observation schemes.
 
 ## Why This Matters
 
-**Parallel systems** (k = n) are the hardest case: all components have
+**Parallel systems** (k = m) are the hardest case: all components have
 failed by the time the system fails, but we only observe the system
 failure time, not the individual failure times. The last-to-fail
 component is observed exactly; all others are deeply left-censored.
@@ -109,9 +109,9 @@ s1_fitter <- fit_scheme1(model_wei)
 result_s1 <- s1_fitter(df_s1, n_starts = 3)
 ```
 
-Shape RMSE drops by an order of magnitude: even coarse inspection
-intervals provide dramatic improvement for the worst-estimated
-components.
+In the simulation in `vignette("periodic-inspection")`, the typical error
+of the fast component's shape falls from 0.35 to 0.06. Even coarse
+inspection intervals help the worst-estimated components a great deal.
 
 ## Topology and DGP
 
@@ -144,8 +144,8 @@ components required). They convert via `k_dist = m - k_kofn + 1`.
 | Feature | Description |
 |---------|-------------|
 | **Exponential MLE** | Closed-form likelihood via inclusion-exclusion expansion for parallel; dist.structure delegation for general k |
-| **Weibull EM** | EM algorithm with incomplete gamma E-step and profile M-step |
-| **Direct MLE** | L-BFGS-B with Nelder-Mead fallback, multi-start |
+| **Weibull EM** | EM algorithm with incomplete gamma E-step and profile M-step, for exact lifetimes of parallel systems |
+| **Direct MLE** | BFGS with Nelder-Mead fallback, multi-start, independent of the unit of time |
 | **Observation schemes** | Scheme 0 (black box), Scheme 1 (periodic inspection), Scheme 2 (complete), masked cause-of-failure |
 | **Fisher information** | Compare information across observation schemes |
 | **dist.structure integration** | Full topology, signature, importance measures, compositional operations via the distribution protocol |
@@ -157,9 +157,9 @@ components required). They convert via `k_dist = m - k_kofn + 1`.
 inference:
 
 - [**maskedcauses**](https://github.com/queelius/maskedcauses): Series
-  systems (k = n) with masked cause of failure
+  systems (k = 1) with masked cause of failure
 - [**likelihood.model**](https://github.com/queelius/likelihood.model):
-  Likelihood-based inference generics and `fisher_mle` objects
+  Likelihood-based inference generics
 - [**algebraic.mle**](https://github.com/queelius/algebraic.mle): MLE
   objects with algebraic operations
 

@@ -4,10 +4,12 @@
 \alias{default_init_exp}
 \title{Compute default initial values for exponential rates}
 \usage{
-default_init_exp(df, m, lifetime, omega, lifetime_upper)
+default_init_exp(df, k, m, lifetime, omega, lifetime_upper)
 }
 \arguments{
 \item{df}{Data frame with lifetime observations.}
+
+\item{k}{Number of component failures that make the system fail.}
 
 \item{m}{Number of components.}
 
@@ -21,8 +23,8 @@ default_init_exp(df, m, lifetime, omega, lifetime_upper)
 Numeric vector of length \code{m} with initial rate estimates.
 }
 \description{
-Uses the method-of-moments estimator based on the harmonic number
-relationship for i.i.d. parallel exponentials: E\link{T} = H_m / lambda.
-Returns a spread of initial values to break permutation symmetry.
+Matches the mean system lifetime of \code{m} equal components, see
+\code{equal_rate()}. Returns a spread of initial values to break permutation
+symmetry.
 }
 \keyword{internal}

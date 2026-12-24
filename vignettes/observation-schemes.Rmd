@@ -110,9 +110,9 @@ results <- lapply(names(schemes), function(nm) {
   ests <- matrix(NA, nrow = R, ncol = 2)
   for (r in seq_len(R)) {
     df <- gen(theta, n, observe = schemes[[nm]])
-    res <- tryCatch(fit_fn(df, n_starts = 1L), error = function(e) NULL)
-    if (!is.null(res) && !any(is.na(coef(res))))
-      ests[r, ] <- sort(coef(res))
+    # fit() warns when a sample has no maximum. Such fits are left out here.
+    res <- suppressWarnings(fit_fn(df, n_starts = 1L))
+    if (res$converged) ests[r, ] <- sort(coef(res))
   }
   ok <- complete.cases(ests)
   errs <- sweep(ests[ok, , drop = FALSE], 2, theta_sorted)
@@ -128,20 +128,20 @@ scheme_rmse <- do.call(rbind, results)
 scheme_rmse
 ```
 
-Key patterns:
+Three replicates only show the method. What to expect from a larger study:
 
 - **Right-censoring** degrades as `tau` decreases -- more observations
   are lost to censoring, reducing the effective sample size.
-- **Periodic inspection** trades exact times for interval bounds.
-  The interval-censored likelihood surface is flatter, which can cause
-  occasional optimizer outliers that inflate the RMSE.
+- **Periodic inspection** trades exact times for interval bounds, which
+  also carry less information.
 - **Left-censoring** at `tau = 1` has little effect here because most
   parallel system lifetimes exceed 1 (mean $\approx 2.3$).  Left-censoring
   would hurt more if `tau` were closer to the median system lifetime.
 
-Note that the parallel system's permutation symmetry dominates these
-differences -- the optimizer's ability to separate two rates depends
-more on the likelihood geometry than on the observation scheme.
+Under every scheme the larger rate (`rmse_2`) is much harder to estimate,
+because its component usually fails first and leaves little trace in the
+system lifetime.  In some samples the likelihood keeps rising as that rate
+grows, so there is no maximum.  `fit()` then sets `converged` to `FALSE`.
 
 
 # Mixed Observation Environments

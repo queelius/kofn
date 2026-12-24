@@ -52,7 +52,12 @@ observe_right_censor <- function(tau = Inf) {
 #' Creates an observation functor for periodic inspections at intervals
 #' of width \code{delta}. The failure time is known only to lie within
 #' the inspection interval containing it (interval-censored). Systems
-#' surviving past \code{tau} are right-censored.
+#' surviving past \code{tau} are right-censored. The study end \code{tau}
+#' counts as the last inspection, so when it is not a multiple of
+#' \code{delta} the final interval is shorter than the rest.
+#'
+#' This records the lifetime of the whole system. For inspections of each
+#' component, see \code{\link{rdata_scheme1}}.
 #'
 #' @param delta Inspection interval width (positive numeric).
 #' @param tau Study end time / right-censoring time (positive numeric or
@@ -66,6 +71,9 @@ observe_right_censor <- function(tau = Inf) {
 #' obs <- observe_periodic(delta = 10, tau = 100)
 #' obs(25)   # interval: list(t = 20, omega = "interval", t_upper = 30)
 #' obs(150)  # right:    list(t = 100, omega = "right", t_upper = NA)
+#'
+#' # Study ends between inspections: the last interval stops at tau
+#' observe_periodic(delta = 10, tau = 25)(22)  # interval from 20 to 25
 observe_periodic <- function(delta, tau = Inf) {
   force(delta)
   force(tau)
@@ -74,8 +82,12 @@ observe_periodic <- function(delta, tau = Inf) {
       return(list(t = tau, omega = "right", t_upper = NA_real_))
     }
     lower <- floor(t_true / delta) * delta
-    upper <- lower + delta
-    list(t = lower, omega = "interval", t_upper = upper)
+    # A failure exactly at tau belongs to the interval that ends there. The grid
+    # point meant to equal tau can miss it by a rounding error.
+    if (tau - lower < 1e-8 * delta) {
+      return(list(t = lower - delta, omega = "interval", t_upper = tau))
+    }
+    list(t = lower, omega = "interval", t_upper = min(lower + delta, tau))
   }
 }
 
@@ -144,7 +156,7 @@ observe_interval_censor <- function(a, b) {
 #' Exact observation scheme (no censoring)
 #'
 #' Creates an observation functor that records the exact failure time
-#' with no censoring. This is the trivial case — included for
+#' with no censoring. This is the trivial case, included for
 #' completeness and for explicit use in Fisher information comparisons.
 #'
 #' @return Observation functor: \code{function(t_true)} returning a list

@@ -1,3 +1,98 @@
+# kofn 0.5.0
+
+This version corrects results. Refit any model that uses periodic inspection,
+censored data with `method = "em"`, two-component series systems or Weibull
+components. It needs `dist.structure` 0.6.0, `compositional.mle` 2.1.0,
+`likelihood.model` 1.1.0, `algebraic.mle` 2.1.0, `algebraic.dist` 1.1.0 and
+`flexhaz` 0.6.0, which correct errors of their own.
+
+## Fitting
+
+* Fits no longer depend on the unit of time. `solve_mle()` now searches over the
+  logarithms of the parameters. Weibull fits in seconds instead of hours could
+  stop early, or end at a different maximum.
+* `converged` is now `FALSE`, with a warning, when the search ends where some
+  parameter no longer matters. A default Weibull fit with one start could report
+  `converged = TRUE` with one scale at 1e-10. That component then had no effect
+  on the likelihood, and a better maximum existed.
+* The default starting values of Weibull fits are now the best fit with all
+  components equal, with the scales then spread out. Those of exponential fits
+  now depend on `k`. They used to suit only parallel systems.
+* `fit()` with `method = "em"` now reports `converged = TRUE` only at a maximum.
+  It used to look only at how fast the log-likelihood was changing. `tol` is now
+  the change per observation.
+* `solve_mle()` now stops when the likelihood is zero at every starting value. It
+  used to return a result with a log-likelihood of about -1e308.
+* Standard errors, `vcov()` and `confint()` are now correct when `fit()` or
+  `solve_mle()` uses its Nelder-Mead fallback. The fallback fits on the log
+  scale. The estimate was converted back but its covariance was not. This
+  affected many ordinary fits, so refit any model whose standard errors matter.
+* `score()` and `hess_loglik()` now come from `likelihood.model`, whose numerical
+  derivatives suit the size of each parameter. They used a fixed step and
+  returned `NaN` for rates near 1e-6.
+* The help page of the Weibull `fit()` method now says that the likelihood of
+  exact lifetimes has no upper limit when there are two or more components. The
+  estimate is the highest local maximum found, so use several starts.
+
+## Likelihoods
+
+* The likelihood of a two-component series system (`k = 1`, `m = 2`) with exact
+  failure times was wrong, because `dist.structure` up to 0.5.1 returned a wrong
+  density for it. Estimates were wrong too: in one simulated example the fitted
+  rates added up to 4.22 instead of 2.74. Other values of `k` and `m` were
+  correct.
+* `loglik_scheme1()` and `fit_scheme1()` now use the exact joint likelihood of
+  the system failure time and the inspection intervals, for every `k`. The old
+  version multiplied the system density by an interval probability for every
+  component, which counted the last failure twice. Estimates were still
+  consistent, but standard errors were too small: in one simulation, 95%
+  intervals for the slower of two exponential components covered the truth 86%
+  of the time. Refit any periodic inspection data.
+* `loglik_scheme1()` and `fit_scheme1()` now stop, and name the row, when the
+  intervals of a row cannot occur with a system failure at `t`. An example is a
+  parallel system with a component that was still working after `t`.
+* `fit()` with `method = "em"` now stops when a row is censored. It used to
+  treat the censoring time as a failure time, which gave wrong estimates with
+  no warning. Refit censored data with `method = "mle"`.
+* `loglik_masked()` now stops on left- and interval-censored rows. It used to
+  skip them, so they had no effect on the result. `rdata_masked()` now keeps
+  the upper bound of interval-censored rows.
+* `loglik()` and `fit()` for exponential components now stop on an unknown
+  observation type or a missing `omega` column. The parallel model used to skip
+  such rows. With no `omega` column, `fit()` returned its starting values.
+* Right-censored rows of parallel systems keep their likelihood when the
+  survival probability is below about 1e-16. It used to round to zero, which
+  made the log-likelihood `-Inf`.
+
+## Observation schemes and Fisher information
+
+* `observe_periodic()` now ends the last interval at `tau`. When `tau` was not a
+  multiple of `delta`, the upper bound could lie past the end of the study.
+  Repeat simulations that used such a schedule. A failure exactly at `tau` could
+  also get an interval of almost no width when `delta` is a decimal such as 0.3.
+* `compare_fisher_info()` used the wrong inspection likelihood too, so Scheme 1
+  could appear to carry more information than complete data. Recompute any
+  result that uses `scheme1_det`, `efficiency_01` or `efficiency_12`.
+* `compare_fisher_info()` now integrates the expected information of system
+  lifetimes (Scheme 0). It used to simulate samples and drop those whose
+  information matrix was not positive definite, which made Scheme 0 look better
+  than it is: 37 times better in the example of the periodic inspection
+  vignette. `scheme0_det` is now the same for every replicate.
+
+## Vignettes and stored results
+
+* The numbers in the vignettes and in `inst/precomputed` that depend on the
+  inspection likelihood have been recomputed. `inst/precomputed/README.md` says
+  where each file comes from and which numbers have not been checked. Two files
+  that were wrong for another reason are gone.
+* The Weibull vignette said that EM recovers shapes up to 24 times better than
+  direct maximization. That came from an older solver. Both now reach the same
+  maximum.
+* The exponential vignette divided the likelihood of left- and interval-censored
+  lifetimes by a probability that does not belong there. The code was right.
+* The ecosystem vignette used a series system, whose lifetimes determine only
+  the sum of the rates. It now uses a parallel system.
+
 # kofn 0.4.0
 
 ## Breaking changes

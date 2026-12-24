@@ -34,6 +34,10 @@ masked cause-of-failure likelihood \eqn{\sum_{j \in C_i} w_j(t_i)}.
 For parallel systems (\code{k = m}), the candidate set must be
 \code{\{1, \ldots, m\}} and the likelihood equals the system density.
 
+Rows must be \code{"exact"} or \code{"right"}. A right-censored row
+contributes the system survival probability. Left- and interval-censored
+rows are an error.
+
 The function uses the exponential or Weibull distribution functions
 directly (not the IE expansion), so it works for any family supported
 by \code{\link{parse_params}}.

@@ -2,7 +2,7 @@
 % Please edit documentation in R/scheme1.R
 \name{loglik_scheme1}
 \alias{loglik_scheme1}
-\title{Log-likelihood for Scheme 1 (periodic inspection) parallel system}
+\title{Log-likelihood for Scheme 1 (periodic inspection)}
 \usage{
 loglik_scheme1(model, ...)
 }
@@ -17,16 +17,25 @@ log-likelihood.
 }
 \description{
 Returns a closure that computes the log-likelihood under Scheme 1
-observation. The likelihood combines the system density at the exact
-system failure time with interval-censored component contributions.
+observation: the joint likelihood of the exact system failure time and
+the inspection interval of every component.
 }
 \details{
-The log-likelihood for observation i is:
-\deqn{\log L_i(\theta) = \log f_{sys}(t_i) + \sum_j \log[F_j(a_{ij}^+) - F_j(a_{ij}^-)]}
+Let \eqn{[a_{ij}^-, a_{ij}^+)} be the inspection interval containing
+component j's failure time in observation i. For a parallel system
+(\code{k = m}), one component fails at \eqn{t_i} and the others fail
+before it:
+\deqn{L_i(\theta) = \sum_{j:\, a_{ij}^- \le t_i \le a_{ij}^+} f_j(t_i)
+  \prod_{l \ne j} [F_l(\min(a_{il}^+, t_i)) - F_l(a_{il}^-)]}
 
-where \eqn{f_{sys}} is the parallel system density and
-\eqn{[a_{ij}^-, a_{ij}^+)} is the inspection interval containing
-component j's failure time.
+For general \code{k}, exactly \code{k - 1} components fail before
+\eqn{t_i} and \code{m - k} after it. The likelihood adds up every
+assignment of the components that the intervals allow. If inspection stops
+when the system fails, give a component that was working at its last
+inspection the interval from that inspection to \code{Inf}.
+
+Rows whose intervals are inconsistent with a system failure at
+\eqn{t_i} are an error.
 }
 \examples{
 model <- kofn(k = 2, m = 2, component = dfr_exponential())

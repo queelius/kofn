@@ -214,6 +214,42 @@ test_that("exponential loglik handles right-censored observations", {
   # The log-likelihood at true params should be approximately maximized.
   val_wrong <- ll(df, c(2.0, 2.0))
   expect_true(val > val_wrong)
+
+  # Far in the tail the slowest component decides: 1 - F rounds to zero here
+  tail <- data.frame(t = 60, omega = "right")
+  expect_equal(ll(tail, c(1, 2)), -60)
+  wei <- kofn(k = 2, m = 2, component = dfr_weibull())
+  expect_equal(loglik(wei)(tail, c(1, 1, 1, 0.5)), -60)
+})
+
+
+test_that("rows a likelihood cannot use are an error, not skipped", {
+  rates <- c(0.5, 0.3, 0.2)
+  parallel <- kofn(k = 3, m = 3)
+  series <- kofn(k = 1, m = 3)
+  row <- function(omega) {
+    data.frame(t = 1, t_upper = 2, omega = omega, c1 = TRUE, c2 = TRUE, c3 = FALSE)
+  }
+
+  expect_error(loglik(parallel)(row("Right"), rates))
+  expect_error(loglik(parallel)(data.frame(t = 1), rates))
+  expect_error(loglik_masked(series)(row("left"), rates))
+  expect_error(loglik_masked(series)(row("interval"), rates))
+
+  # The EM algorithm used to treat a censoring time as a failure time
+  em <- kofn(k = 2, m = 2, component = dfr_weibull(), method = "em")
+  set.seed(1)
+  df <- rdata(em)(c(1.5, 2.0, 2.0, 3.0), n = 20,
+                  observe = observe_right_censor(tau = 2.5))
+  expect_error(fit(em)(df, n_starts = 1L))
+})
+
+
+test_that("masked interval data keeps both ends of the interval", {
+  set.seed(1)
+  df <- rdata_masked(kofn(k = 2, m = 3))(c(0.5, 0.3, 0.2), n = 5,
+                                         observe = observe_periodic(delta = 2))
+  expect_equal(df$t_upper, df$t + 2)
 })
 
 
@@ -266,15 +302,21 @@ test_that("single-component system works", {
 })
 
 
-test_that("series system (k = 1) works for exponential", {
-  model <- kofn(k = 1, m = 3)
-  gen <- rdata(model)
-  set.seed(42)
-  df <- gen(theta = c(0.5, 0.3, 0.2), n = 100)
+test_that("series systems (k = 1) have the closed-form likelihood", {
+  # A series of exponentials is exponential with the summed rate, and a series
+  # of Weibulls with common shape is Weibull. m = 2 once had a wrong density.
+  t_obs <- c(0.2, 0.7, 1.1)
+  df <- data.frame(t = t_obs, omega = "exact")
+  for (m in 2:3) {
+    rates <- c(0.5, 0.3, 0.2)[seq_len(m)]
+    expect_equal(loglik(kofn(k = 1, m = m))(df, rates),
+                 sum(dexp(t_obs, sum(rates), log = TRUE)))
 
-  ll <- loglik(model)
-  val <- ll(df, c(0.5, 0.3, 0.2))
-  expect_true(is.finite(val))
+    scales <- c(1, 2, 3)[seq_len(m)]
+    weibull <- kofn(k = 1, m = m, component = flexhaz::dfr_weibull())
+    expect_equal(loglik(weibull)(df, as.vector(rbind(2, scales))),
+                 sum(dweibull(t_obs, 2, sum(scales^-2)^(-1 / 2), log = TRUE)))
+  }
 })
 
 
@@ -364,6 +406,52 @@ test_that("Scheme 1 loglik is finite at true params (Weibull)", {
 })
 
 
+test_that("Scheme 1 likelihood adds up to the system density", {
+  # Summed over every set of intervals that allows a system failure at t, the
+  # joint likelihood must be the density of the system lifetime alone.
+  total <- function(model, par, t, delta = 0.5, cells = 5L) {
+    lower <- seq(0, by = delta, length.out = cells)
+    upper <- c(lower[-1], Inf)
+    m <- ncomponents(model)
+    ll <- loglik_scheme1(model)
+    outcomes <- as.matrix(expand.grid(rep(list(seq_len(cells)), m)))
+    possible <- rowSums(outcomes < findInterval(t, lower)) < model$k &
+      rowSums(outcomes > findInterval(t, lower)) <= m - model$k
+    lik <- apply(outcomes[possible, ], 1, function(cell) {
+      df <- data.frame(t = t)
+      df[paste0("comp_lower_", seq_len(m))] <- as.list(lower[cell])
+      df[paste0("comp_upper_", seq_len(m))] <- as.list(upper[cell])
+      exp(ll(df, par))
+    })
+    sum(lik)
+  }
+  density_at <- function(model, par, t) {
+    exp(loglik(model)(data.frame(t = t, omega = "exact"), par))
+  }
+
+  cases <- list(
+    list(model = kofn(k = 2, m = 2, component = dfr_weibull()),
+         par = c(1.5, 1.0, 2.2, 1.4)),
+    list(model = kofn(k = 2, m = 3), par = c(1.0, 2.0, 0.7)),
+    list(model = kofn(k = 1, m = 3), par = c(1.0, 2.0, 0.7))
+  )
+  for (case in cases) {
+    expect_equal(total(case$model, case$par, t = 0.8),
+                 density_at(case$model, case$par, t = 0.8))
+  }
+})
+
+
+test_that("Scheme 1 accepts system times recorded on the inspection grid", {
+  # floor(1.7 / 0.1) * 0.1 is slightly above 1.7
+  df <- data.frame(t = 1.7,
+                   comp_lower_1 = floor(1.7 / 0.1) * 0.1, comp_upper_1 = 1.8,
+                   comp_lower_2 = 0.5, comp_upper_2 = 0.6)
+  ll <- loglik_scheme1(kofn(k = 2, m = 2))
+  expect_equal(ll(df, c(1, 2)), log(dexp(1.7) * (pexp(0.6, 2) - pexp(0.5, 2))))
+})
+
+
 test_that("fit_scheme1 converges for exponential parallel", {
   model <- kofn(k = 2, m = 2)
   s1gen <- rdata_scheme1(model)
@@ -421,6 +509,15 @@ test_that("observe_periodic works", {
   expect_equal(obs(5)$t, 4.0)
   expect_equal(obs(5)$t_upper, 6.0)
   expect_equal(obs(25)$omega, "right")
+
+  # The study end closes the last interval, on or off the inspection grid
+  off_grid <- observe_periodic(delta = 10, tau = 25)(22)
+  expect_equal(c(off_grid$t, off_grid$t_upper), c(20, 25))
+  at_end <- observe_periodic(delta = 10, tau = 100)(100)
+  expect_equal(c(at_end$t, at_end$t_upper), c(90, 100))
+  # 3 * 0.3 is slightly less than 0.9
+  decimal <- observe_periodic(delta = 0.3, tau = 0.9)(0.9)
+  expect_equal(c(decimal$t, decimal$t_upper), c(0.6, 0.9))
 })
 
 
@@ -457,6 +554,15 @@ test_that("compare_fisher_info runs and returns expected structure (exp)", {
 })
 
 
+test_that("very frequent inspection carries the information of complete data", {
+  # For exponential components the complete-data information is not random, so
+  # the ratio must approach 1 from any simulated sample.
+  set.seed(42)
+  res <- compare_fisher_info(rates = c(1, 2), n = 50L, delta = 0.001, n_rep = 1L)
+  expect_equal(res$efficiency_12, 1, tolerance = 1e-3)
+})
+
+
 test_that("compare_fisher_info runs for Weibull family", {
   set.seed(42)
   res <- compare_fisher_info(
@@ -466,6 +572,11 @@ test_that("compare_fisher_info runs for Weibull family", {
 
   expect_true(is.list(res))
   expect_equal(length(res$scheme0_det), 3)
+
+  # Determinants of the expected information, by integrating the products of the
+  # scores with stats::integrate(). Averaging only the samples with a positive
+  # definite observed information gave a ratio 40 times larger.
+  expect_equal(res$efficiency_02, 9.407e-6, tolerance = 1e-3)
 })
 
 
@@ -531,4 +642,42 @@ test_that("interval-censored rows without an upper-bound column error informativ
   model_gen <- kofn(k = 2, m = 3, component = dfr_exponential())
   ll_gen <- loglik(model_gen)
   expect_error(ll_gen(df_bad, c(1, 0.5, 0.3)), "interval")
+})
+
+test_that("solve_mle reports standard errors on the scale of the parameters", {
+  x <- qexp(ppoints(100), 0.5)
+  rate <- 1 / mean(x)
+  # solve_mle searches over log(rate). Its covariance has to be converted back,
+  # like its estimate. The infinite value away from the maximum makes it harder.
+  neg_ll <- function(r) if (r < 0.4) Inf else -sum(dexp(x, r, log = TRUE))
+  fit <- suppressWarnings(solve_mle(neg_ll, par0 = 3, n_par = 1, n_starts = 1L))
+
+  expect_equal(as.numeric(coef(fit)), rate, tolerance = 1e-3)
+  expect_equal(as.numeric(sqrt(vcov(fit))), rate / 10, tolerance = 1e-2)
+})
+
+test_that("default Weibull fits reach the maximum in any unit of time", {
+  model <- kofn(k = 2, m = 2, component = dfr_weibull())
+  truth <- c(1.5, 2, 2, 3)
+  set.seed(2)
+  df <- rdata(model)(truth, n = 50)
+  best <- fit(model)(df, par0 = truth, n_starts = 1L)
+
+  for (unit in c(1, 3600, 1e6)) {
+    result <- fit(model)(transform(df, t = t * unit), n_starts = 1L)
+    expect_true(result$converged)
+    expect_equal(as.numeric(logLik(result)) + 50 * log(unit),
+                 as.numeric(logLik(best)), tolerance = 1e-4)
+    expect_equal(result$scales / unit, best$scales, tolerance = 0.01)
+  }
+})
+
+test_that("a search that ends where a component no longer matters has not converged", {
+  # Component 1 fails almost at once, so its parameters have no effect
+  model <- kofn(k = 2, m = 2, component = dfr_weibull())
+  set.seed(2)
+  df <- rdata(model)(c(1.5, 2, 2, 3), n = 50)
+  expect_warning(
+    result <- fit(model)(df, par0 = c(1, 1e-10, 2.5, 3.2), n_starts = 1L))
+  expect_false(result$converged)
 })

@@ -2,7 +2,7 @@
 % Please edit documentation in R/fisher_info.R
 \name{safe_hessian_det}
 \alias{safe_hessian_det}
-\title{Determinant of a positive-definite Hessian, or NA}
+\title{Determinant of the information matrix, or NA}
 \usage{
 safe_hessian_det(neg_ll, par)
 }
@@ -15,7 +15,7 @@ safe_hessian_det(neg_ll, par)
 Scalar determinant, or \code{NA_real_}.
 }
 \description{
-Computes the numerical Hessian, checks finite-ness and positive
-definiteness, and returns \code{det(H)} or \code{NA}.
+Computes the Hessian of \code{neg_ll} numerically, checks finite-ness and
+positive definiteness, and returns its determinant or \code{NA}.
 }
 \keyword{internal}

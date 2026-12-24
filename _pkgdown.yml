@@ -49,10 +49,6 @@ reference:
   contents:
   - loglik.exp_kofn
   - loglik.wei_kofn
-  - score.exp_kofn
-  - score.wei_kofn
-  - hess_loglik.exp_kofn
-  - hess_loglik.wei_kofn
   - fit.exp_kofn
   - fit.wei_kofn
   - rdata.exp_kofn

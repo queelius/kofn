@@ -12,8 +12,9 @@
 \item{...}{Additional arguments (currently unused).}
 }
 \value{
-A function \code{function(df, par0, ...)} that returns a
-\code{fisher_mle} object (from the likelihood.model package).
+A function \code{function(df, par0, ...)} that returns a fitted model
+(class \code{mle_fit}, from \pkg{algebraic.mle}) with elements
+\code{converged}, \code{shapes} and \code{scales}.
 }
 \description{
 Returns a closure that fits the model to data. Two methods are available:
@@ -23,23 +24,44 @@ Returns a closure that fits the model to data. Two methods are available:
 \item{\code{"em"}}{EM algorithm for parallel systems (k = m only).
 Treats the identity of the last-failing component as latent data.
 Uses truncated Weibull moments for the E-step and profile
-optimization over shape with closed-form scale for the M-step.}
-\item{\code{"mle"}}{Direct MLE via L-BFGS-B with Nelder-Mead fallback.
+optimization over shape with closed-form scale for the M-step.
+Needs exact system lifetimes: censored rows are an error.}
+\item{\code{"mle"}}{Direct maximization with \code{\link{solve_mle}}.
 Works for any k-out-of-n structure.}
 }
 
 The returned solver accepts these additional arguments:
 \describe{
 \item{\code{par0}}{Initial parameter vector (length 2*m, interleaved
-shape/scale). If \code{NULL}, method-of-moments initialization is used.}
+shape/scale). If \code{NULL}, the search starts near the best fit with
+all components equal.}
 \item{\code{n_starts}}{Number of multi-start attempts (default: 5).}
-\item{\code{tol}}{Convergence tolerance for EM (default: 1e-8).}
+\item{\code{tol}}{The EM iterations stop when the log-likelihood changes by
+less than \code{tol} per observation (default: 1e-8).}
 \item{\code{maxiter}}{Maximum EM iterations (default: 2000).}
 \item{\code{shape_bounds}}{Bounds for shape optimization in EM (default:
 \code{c(0.05, 15)}).}
 \item{\code{verbose}}{Print iteration progress (default: FALSE).}
 }
 }
+\section{Which maximum}{
+
+With exact lifetimes and two or more components, the likelihood has no upper
+limit. It grows without bound as the shape of one component grows while its
+scale stays at an observed lifetime: the smallest one in a parallel system. So
+the estimate is the highest local maximum that the searches reach, and
+\code{converged = TRUE} says only that it is a local maximum. A single start
+often stops at a lower one. In simulations with 50 to 100 lifetimes, the
+default of five starts found the highest known local maximum in about 9 of 10
+samples with two components, and in 7 of 10 with three. Use more starts for
+three or more components.
+
+A local maximum with a very large shape, say 100, describes a few nearly equal
+lifetimes and not a component. It can be higher than a sensible one. If you
+get such a shape, fit again with other starting values, or use
+\code{method = "em"}, which keeps the shapes within \code{shape_bounds}.
+}
+
 \examples{
 \donttest{
 model <- kofn(k = 2, m = 2, component = dfr_weibull())

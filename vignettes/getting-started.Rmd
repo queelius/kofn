@@ -40,7 +40,7 @@ delegated to `dist.structure`, which kofn imports.
 # A 2-of-3 exponential system: system fails when 2 of 3 components fail.
 model <- kofn(k = 2, m = 3, component = dfr_exponential())
 
-# Generate 200 complete (Scheme 0) observations.
+# Generate 100 exact system lifetimes (Scheme 0).
 gen <- rdata(model)
 df <- gen(theta = c(1, 2, 3), n = 100)
 
@@ -51,14 +51,18 @@ result$converged
 coef(result)
 ```
 
-For exponential parallel systems (k = m), only the sum of rates is
-identifiable from system-level data alone; individual rates are not.
-The sum typically recovers well:
+System lifetimes do not say which component is which, so the rates can
+only be recovered up to their order. They also say little about how much
+the rates differ, and here the estimates came out equal. The sum of the
+rates is easier to estimate:
 
 ```{r}
 sum(coef(result))
 sum(c(1, 2, 3))
 ```
+
+In a series system (`k = 1`), the lifetimes depend on the rates only
+through their sum, so the individual rates cannot be estimated at all.
 
 ## Convention
 
@@ -112,7 +116,8 @@ result_wei$scales
 
 For parallel Weibull systems (`k = m`), `method = "em"` uses an EM
 algorithm treating the identity of the last-failing component as
-latent. For general k, use `method = "mle"` (direct L-BFGS-B).
+latent. For general k, use `method = "mle"`, which maximizes the
+likelihood directly.
 
 ## Periodic inspection (Scheme 1)
 
@@ -129,7 +134,8 @@ ll_s1(df_s1, c(1, 2, 3))
 ## Masked cause-of-failure
 
 When you observe system failure and a candidate set (superset of the
-truly-failed components) rather than knowing which components failed:
+truly-failed components) rather than knowing which components failed.
+The masked likelihood takes exact and right-censored system lifetimes:
 
 ```{r}
 rgen <- rdata_masked(model)
@@ -151,8 +157,9 @@ res <- compare_fisher_info(
 res$median_det
 ```
 
-This runs `n_rep` replications of each scheme and reports the median
-determinant of the observed information matrix per scheme.
+This reports a determinant of the information matrix per scheme: the
+expected information for system lifetimes and for complete data, and the
+median over `n_rep` simulated samples for periodic inspection.
 
 ## What's next
 

@@ -20,25 +20,31 @@
 # Internal: Weibull parallel system density components
 # ---------------------------------------------------------------------------
 
-#' Component weight for Weibull parallel system (internal)
+#' Log component weights for Weibull parallel system (internal)
 #'
-#' Computes \eqn{w_j(t) = f_j(t) \prod_{i \neq j} F_i(t)}{w_j(t) =
+#' Computes the log of \eqn{w_j(t) = f_j(t) \prod_{i \neq j} F_i(t)}{w_j(t) =
 #' f_j(t) * prod(i != j) F_i(t)}, the contribution of component j to
-#' the parallel system density at time t.
+#' the parallel system density at time t. On the log scale it does not round
+#' to zero far in the tails.
 #'
-#' @param t Numeric scalar. Time point (positive).
+#' @param t Numeric vector of times.
 #' @param shapes Numeric vector. Weibull shape parameters (length m).
 #' @param scales Numeric vector. Weibull scale parameters (length m).
-#' @param j Integer scalar. Component index (1 to m).
-#' @return Numeric scalar w_j(t).
+#' @return Matrix with one row per time and one column per component.
 #' @keywords internal
-weibull_w_j <- function(t, shapes, scales, j) {
-  if (t <= 0) return(0)
-  f_j <- stats::dweibull(t, shape = shapes[j], scale = scales[j])
-  if (f_j <= 0) return(0)
-  F_others <- stats::pweibull(t, shape = shapes[-j], scale = scales[-j])
-  if (any(F_others <= 0)) return(0)
-  f_j * exp(sum(log(F_others)))
+weibull_log_w <- function(t, shapes, scales) {
+  per_component <- function(f) {
+    matrix(vapply(seq_along(shapes), function(j) f(shapes[j], scales[j]),
+                  numeric(length(t))), length(t), length(shapes))
+  }
+  log_f <- per_component(function(a, b) weibull_log_density(t, a, b))
+  log_F <- per_component(function(a, b) stats::pweibull(t, a, b, log.p = TRUE))
+  log_w <- log_f
+  for (j in seq_along(shapes)) {
+    log_w[, j] <- log_f[, j] + rowSums(log_F[, -j, drop = FALSE])
+  }
+  log_w[t <= 0, ] <- -Inf
+  log_w
 }
 
 
@@ -46,32 +52,36 @@ weibull_w_j <- function(t, shapes, scales, j) {
 #'
 #' Computes S_sys(t) = 1 - prod_j F_j(t) for a parallel system.
 #'
-#' @param t Numeric scalar. Time point.
+#' @param t Numeric vector of times.
 #' @param shapes Numeric vector. Weibull shape parameters.
 #' @param scales Numeric vector. Weibull scale parameters.
-#' @return Numeric scalar S_sys(t).
+#' @return Numeric vector S_sys(t).
 #' @keywords internal
 weibull_S_sys <- function(t, shapes, scales) {
-  if (t <= 0) return(1)
-  1 - exp(sum(stats::pweibull(t, shape = shapes, scale = scales,
-                               log.p = TRUE)))
+  log_F_sys <- numeric(length(t))
+  for (j in seq_along(shapes)) {
+    log_F_sys <- log_F_sys +
+      stats::pweibull(t, shape = shapes[j], scale = scales[j], log.p = TRUE)
+  }
+  -expm1(log_F_sys)
 }
 
 
-#' System density for Weibull parallel system (internal)
+#' Log system density for Weibull parallel system (internal)
 #'
-#' Computes \eqn{f_{sys}(t) = \sum_j f_j(t) \prod_{i \neq j}
+#' Computes the log of \eqn{f_{sys}(t) = \sum_j f_j(t) \prod_{i \neq j}
 #' F_i(t)}{f_sys(t) = sum_j f_j(t) * prod(i != j) F_i(t)}.
 #'
-#' @param t Numeric scalar. Time point.
+#' @param t Numeric vector of times.
 #' @param shapes Numeric vector. Weibull shape parameters.
 #' @param scales Numeric vector. Weibull scale parameters.
-#' @return Numeric scalar f_sys(t).
+#' @return Numeric vector log f_sys(t).
 #' @keywords internal
-weibull_f_sys <- function(t, shapes, scales) {
-  m <- length(shapes)
-  sum(vapply(seq_len(m), function(j) weibull_w_j(t, shapes, scales, j),
-             numeric(1)))
+weibull_log_f_sys <- function(t, shapes, scales) {
+  log_w <- weibull_log_w(t, shapes, scales)
+  largest <- apply(log_w, 1L, max)
+  ifelse(is.finite(largest),
+         largest + log(rowSums(exp(log_w - largest))), largest)
 }
 
 
@@ -117,6 +127,10 @@ loglik.wei_kofn <- function(model, ...) {
     # Parallel system: direct density computation
     function(df, par) {
       if (any(!is.finite(par)) || any(par <= 0)) return(-Inf)
+      if (length(par) != 2L * m) {
+        stop(sprintf("Expected %d Weibull parameters but got %d",
+                     2L * m, length(par)))
+      }
       pp <- parse_params(par, m, model$component)
       shapes <- pp$shapes
       scales <- pp$scales
@@ -129,23 +143,16 @@ loglik.wei_kofn <- function(model, ...) {
         rep("exact", length(t_obs))
       }
 
-      ll <- 0
-      for (i in seq_along(t_obs)) {
-        ti <- t_obs[i]
-        if (omega_vals[i] == "exact") {
-          f <- weibull_f_sys(ti, shapes, scales)
-          if (f <= 0) return(-Inf)
-          ll <- ll + log(f)
-        } else if (omega_vals[i] == "right") {
-          s <- weibull_S_sys(ti, shapes, scales)
-          if (s <= 0) return(-Inf)
-          ll <- ll + log(s)
-        } else {
-          stop("Weibull parallel loglik supports 'exact' and 'right' ",
-               "observation types; got '", omega_vals[i], "'")
-        }
+      unsupported <- setdiff(omega_vals, c("exact", "right"))
+      if (length(unsupported) > 0L) {
+        stop("Weibull parallel loglik supports 'exact' and 'right' ",
+             "observation types; got '", unsupported[1], "'")
       }
-      ll
+
+      right <- omega_vals == "right"
+      ll <- sum(weibull_log_f_sys(t_obs[!right], shapes, scales)) +
+        sum(log(weibull_S_sys(t_obs[right], shapes, scales)))
+      if (is.nan(ll)) -Inf else ll
     }
   } else {
     # General k path: delegate per-observation contributions to dist.structure.
@@ -171,70 +178,6 @@ loglik.wei_kofn <- function(model, ...) {
 
 
 # ---------------------------------------------------------------------------
-# score.wei_kofn
-# ---------------------------------------------------------------------------
-
-#' Score function for Weibull k-out-of-n system
-#'
-#' Returns a closure that computes the score (gradient of log-likelihood)
-#' via numerical differentiation using \code{numDeriv::grad}.
-#'
-#' @param model A \code{wei_kofn} object.
-#' @param ... Additional arguments (currently unused).
-#' @return A function \code{function(df, par)} returning a numeric vector
-#'   (the gradient of the log-likelihood).
-#'
-#' @examples
-#' model <- kofn(k = 2, m = 2, component = dfr_weibull())
-#' sc <- score(model)
-#' set.seed(1)
-#' df <- rdata(model)(c(1.5, 2.0, 2.0, 3.0), n = 30)
-#' sc(df, c(1.5, 2.0, 2.0, 3.0))
-#'
-#' @importFrom numDeriv grad
-#' @export
-score.wei_kofn <- function(model, ...) {
-  ll_fn <- loglik(model, ...)
-  function(df, par) {
-    numDeriv::grad(func = function(p) ll_fn(df, p), x = par,
-                   method = "Richardson")
-  }
-}
-
-
-# ---------------------------------------------------------------------------
-# hess_loglik.wei_kofn
-# ---------------------------------------------------------------------------
-
-#' Hessian of log-likelihood for Weibull k-out-of-n system
-#'
-#' Returns a closure that computes the Hessian matrix of the log-likelihood
-#' via numerical differentiation using \code{numDeriv::hessian}.
-#'
-#' @param model A \code{wei_kofn} object.
-#' @param ... Additional arguments (currently unused).
-#' @return A function \code{function(df, par)} returning a square matrix
-#'   (the Hessian of the log-likelihood).
-#'
-#' @examples
-#' model <- kofn(k = 2, m = 2, component = dfr_weibull())
-#' H <- hess_loglik(model)
-#' set.seed(1)
-#' df <- rdata(model)(c(1.5, 2.0, 2.0, 3.0), n = 30)
-#' H(df, c(1.5, 2.0, 2.0, 3.0))  # 4x4 Hessian matrix
-#'
-#' @importFrom numDeriv hessian
-#' @export
-hess_loglik.wei_kofn <- function(model, ...) {
-  ll_fn <- loglik(model, ...)
-  function(df, par) {
-    numDeriv::hessian(func = function(p) ll_fn(df, p), x = par,
-                      method = "Richardson")
-  }
-}
-
-
-# ---------------------------------------------------------------------------
 # fit.wei_kofn
 # ---------------------------------------------------------------------------
 
@@ -246,23 +189,43 @@ hess_loglik.wei_kofn <- function(model, ...) {
 #'   \item{\code{"em"}}{EM algorithm for parallel systems (k = m only).
 #'     Treats the identity of the last-failing component as latent data.
 #'     Uses truncated Weibull moments for the E-step and profile
-#'     optimization over shape with closed-form scale for the M-step.}
-#'   \item{\code{"mle"}}{Direct MLE via L-BFGS-B with Nelder-Mead fallback.
+#'     optimization over shape with closed-form scale for the M-step.
+#'     Needs exact system lifetimes: censored rows are an error.}
+#'   \item{\code{"mle"}}{Direct maximization with \code{\link{solve_mle}}.
 #'     Works for any k-out-of-n structure.}
 #' }
 #'
 #' @param object A \code{wei_kofn} object.
 #' @param ... Additional arguments (currently unused).
-#' @return A function \code{function(df, par0, ...)} that returns a
-#'   \code{fisher_mle} object (from the likelihood.model package).
+#' @return A function \code{function(df, par0, ...)} that returns a fitted model
+#'   (class \code{mle_fit}, from \pkg{algebraic.mle}) with elements
+#'   \code{converged}, \code{shapes} and \code{scales}.
+#'
+#' @section Which maximum:
+#' With exact lifetimes and two or more components, the likelihood has no upper
+#' limit. It grows without bound as the shape of one component grows while its
+#' scale stays at an observed lifetime: the smallest one in a parallel system. So
+#' the estimate is the highest local maximum that the searches reach, and
+#' \code{converged = TRUE} says only that it is a local maximum. A single start
+#' often stops at a lower one. In simulations with 50 to 100 lifetimes, the
+#' default of five starts found the highest known local maximum in about 9 of 10
+#' samples with two components, and in 7 of 10 with three. Use more starts for
+#' three or more components.
+#'
+#' A local maximum with a very large shape, say 100, describes a few nearly equal
+#' lifetimes and not a component. It can be higher than a sensible one. If you
+#' get such a shape, fit again with other starting values, or use
+#' \code{method = "em"}, which keeps the shapes within \code{shape_bounds}.
 #'
 #' @details
 #' The returned solver accepts these additional arguments:
 #' \describe{
 #'   \item{\code{par0}}{Initial parameter vector (length 2*m, interleaved
-#'     shape/scale). If \code{NULL}, method-of-moments initialization is used.}
+#'     shape/scale). If \code{NULL}, the search starts near the best fit with
+#'     all components equal.}
 #'   \item{\code{n_starts}}{Number of multi-start attempts (default: 5).}
-#'   \item{\code{tol}}{Convergence tolerance for EM (default: 1e-8).}
+#'   \item{\code{tol}}{The EM iterations stop when the log-likelihood changes by
+#'     less than \code{tol} per observation (default: 1e-8).}
 #'   \item{\code{maxiter}}{Maximum EM iterations (default: 2000).}
 #'   \item{\code{shape_bounds}}{Bounds for shape optimization in EM (default:
 #'     \code{c(0.05, 15)}).}
@@ -321,20 +284,26 @@ em_solver <- function(model, ll_fn, ...) {
     t_obs <- df[[lt]]
     n <- length(t_obs)
     stopifnot(n > 0, all(t_obs > 0))
+    # The E-step conditions on a failure at t, which a censored row does not have
+    if (model$omega %in% names(df) && !all(df[[model$omega]] %in% "exact")) {
+      stop("the EM algorithm needs exact system lifetimes; ",
+           "use kofn(..., method = \"mle\") for censored data")
+    }
 
     # --- Default initialization ---
     if (is.null(par0)) {
-      mean_t <- mean(t_obs)
-      H_m <- sum(1 / seq_len(m))
-      scale0 <- mean_t / H_m
-      init_shapes <- rep(1.0, m)
-      init_scales <- scale0 * seq(0.5, 1.5, length.out = m)
-    } else {
-      stopifnot(length(par0) == n_par)
-      pp0 <- parse_params(par0, m, model$component)
-      init_shapes <- pp0$shapes
-      init_scales <- pp0$scales
+      neg_ll <- function(p) {
+        val <- -ll_fn(df, p)
+        if (is.finite(val)) val else .Machine$double.xmax / 2
+      }
+      par0 <- weibull_start(neg_ll, m, t_obs)
+      shape <- 2L * seq_len(m) - 1L
+      par0[shape] <- pmin(pmax(par0[shape], shape_bounds[1]), shape_bounds[2])
     }
+    stopifnot(length(par0) == n_par)
+    pp0 <- parse_params(par0, m, model$component)
+    init_shapes <- pp0$shapes
+    init_scales <- pp0$scales
     stopifnot(all(init_shapes > 0), all(init_scales > 0))
 
     # --- Log-likelihood for Weibull parallel system ---
@@ -359,18 +328,9 @@ em_solver <- function(model, ll_fn, ...) {
         }
 
         # Posterior p_ij = P(J=j | T=t_i, theta_old)
-        p_mat <- matrix(0, nrow = n, ncol = m)
-        for (i in seq_len(n)) {
-          wj <- vapply(seq_len(m), function(j) {
-            weibull_w_j(t_obs[i], shapes, scales, j)
-          }, numeric(1))
-          f_sys <- sum(wj)
-          if (f_sys > 0) {
-            p_mat[i, ] <- wj / f_sys
-          } else {
-            p_mat[i, ] <- rep(1 / m, m)
-          }
-        }
+        p_mat <- exp(weibull_log_w(t_obs, shapes, scales) -
+                       weibull_log_f_sys(t_obs, shapes, scales))
+        p_mat[!is.finite(rowSums(p_mat)), ] <- 1 / m
 
         # E[log T_j | T_j < t_i] for each component j (vectorized over i)
         elog_mat <- matrix(0, nrow = n, ncol = m)
@@ -415,7 +375,7 @@ em_solver <- function(model, ll_fn, ...) {
 
           # Guard degenerate
           new_shapes[j] <- max(new_shapes[j], shape_bounds[1])
-          new_scales[j] <- max(new_scales[j], 1e-10)
+          new_scales[j] <- max(new_scales[j], .Machine$double.xmin)
         }
 
         # ========== Convergence ==========
@@ -427,7 +387,7 @@ em_solver <- function(model, ll_fn, ...) {
                           iter, ll_new, ll_new - ll_prev))
         }
 
-        if (abs(ll_new - ll_prev) / max(abs(ll_prev), 1) < tol) {
+        if (abs(ll_new - ll_prev) < tol * n) {
           shapes <- new_shapes
           scales <- new_scales
           ll_prev <- ll_new
@@ -440,8 +400,11 @@ em_solver <- function(model, ll_fn, ...) {
         ll_prev <- ll_new
       }
 
+      # A slow stretch also makes the iterations stop, so check the end point
+      log_par <- log(as.numeric(rbind(shapes, scales)))
       list(shapes = shapes, scales = scales, loglik = ll_prev,
-           converged = converged_flag, iterations = iter, trace = trace)
+           converged = converged_flag && at_maximum(function(z) ll_fn(df, exp(z)), log_par),
+           iterations = iter, trace = trace)
     }
 
     # --- Multi-start ---
@@ -453,7 +416,6 @@ em_solver <- function(model, ll_fn, ...) {
         sh_s <- init_shapes * exp(stats::rnorm(m, sd = 0.3))
         sc_s <- init_scales * exp(stats::rnorm(m, sd = 0.5))
         sh_s <- pmax(sh_s, shape_bounds[1])
-        sc_s <- pmax(sc_s, 1e-10)
 
         res_s <- em_run(sh_s, sc_s)
         if (res_s$converged &&
@@ -466,20 +428,9 @@ em_solver <- function(model, ll_fn, ...) {
     # --- Standard errors via numerical Hessian ---
     par_est <- as.numeric(rbind(best$shapes, best$scales))
 
-    neg_ll <- function(p) {
-      val <- -ll_fn(df, p)
-      if (!is.finite(val)) return(.Machine$double.xmax / 2)
-      val
-    }
-    H <- tryCatch(
-      numDeriv::hessian(neg_ll, x = par_est),
-      error = function(e) matrix(NA_real_, n_par, n_par)
-    )
-    hess_ll <- if (all(is.finite(H))) -H else NULL
-    score_val <- tryCatch(
-      -numDeriv::grad(neg_ll, x = par_est),
-      error = function(e) rep(NA_real_, n_par)
-    )
+    H <- hess_loglik(model)(df, par_est)
+    hess_ll <- if (all(is.finite(H))) H else NULL
+    score_val <- score(model)(df, par_est)
 
     pp_est <- parse_params(par_est, m, model$component)
     result <- likelihood.model::fisher_mle(
@@ -514,19 +465,13 @@ mle_solver <- function(model, ll_fn, ...) {
     t_obs <- df[[lt]]
     n <- length(t_obs)
 
-    # Default initialization
-    if (is.null(par0)) {
-      mean_t <- max(mean(t_obs, na.rm = TRUE), 0.01)
-      scale0 <- mean_t * seq(0.5, 1.5, length.out = m)
-      par0 <- as.numeric(rbind(rep(1.0, m), scale0))
-    }
-    stopifnot(length(par0) == n_par)
-
     neg_ll <- function(p) {
       val <- -ll_fn(df, p)
       if (!is.finite(val)) return(.Machine$double.xmax / 2)
       val
     }
+    if (is.null(par0)) par0 <- weibull_start(neg_ll, m, t_obs)
+    stopifnot(length(par0) == n_par)
 
     result <- solve_mle(neg_ll, par0, n_par = n_par,
                         n_starts = n_starts, nobs = n)
@@ -596,7 +541,7 @@ rdata.wei_kofn <- function(model, ...) {
                                          scale = scales[j])
     }
 
-    # k-of-n system lifetime is the (m - k + 1)-th order statistic.
+    # System lifetime is the k-th order statistic.
     sys_times <- vapply(seq_len(n), function(i) {
       kofn_censoring(k, comp_times[i, ])$T_sys
     }, numeric(1))
@@ -673,7 +618,7 @@ assumptions.wei_kofn <- function(model, ...) {
     )
   } else {
     assumptions <- c(assumptions,
-      "Estimation: direct MLE via L-BFGS-B with Nelder-Mead fallback"
+      "Estimation: direct MLE via BFGS with Nelder-Mead fallback"
     )
   }
 

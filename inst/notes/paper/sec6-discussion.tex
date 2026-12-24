@@ -210,9 +210,12 @@ component-level interval-censored data.  For a parallel system observed
 under both Scheme~0 (system failure time~$T$) and Scheme~1 (component
 states at inspection times), the likelihood for observation~$i$ takes
 the form
+% Corrected in December 2026: the earlier version multiplied f_T(t_i) by an
+% interval probability for every component, which counts the last failure twice.
 \[
-  L_i(\blam) = f_T(t_i;\blam) \prod_{j=1}^{m}
-    \bigl[F_j(a_{ij}^+;\lambda_j) - F_j(a_{ij}^-;\lambda_j)\bigr],
+  L_i(\blam) = \sum_{j \,:\, a_{ij}^- \le t_i \le a_{ij}^+}
+    f_j(t_i;\lambda_j) \prod_{l \ne j}
+    \bigl[F_l(a_{il}^+;\lambda_l) - F_l(a_{il}^-;\lambda_l)\bigr],
 \]
 where $[a_{ij}^-,\, a_{ij}^+)$ is the inspection interval containing
 $T_j$ (with the constraint $a_{ij}^+ \leq t_i$ for all~$j$ since

@@ -121,12 +121,11 @@ c(F_sys = F_sys_exp(t_val, lam), S_sys = S_sys_exp(t_val, lam))
 # Likelihood Under Different Observation Types
 
 The IE expansion gives closed-form log-likelihood contributions for all four
-observation types.  Let $\boldsymbol{\lambda} = (\lambda_1, \ldots, \lambda_m)$ and
-$C_i \subseteq \{1, \ldots, m\}$ be the candidate set for observation $i$.
+observation types.  Let $\boldsymbol{\lambda} = (\lambda_1, \ldots, \lambda_m)$.
 
 **Exact** observation at $t$:
 $$
-\ell_i = \log \sum_{j \in C_i} w_j(t;\, \boldsymbol{\lambda}).
+\ell_i = \log f_{\mathrm{sys}}(t) = \log \sum_{j=1}^{m} w_j(t;\, \boldsymbol{\lambda}).
 $$
 
 **Right-censored** at $t$ (system still functioning):
@@ -136,14 +135,14 @@ $$
 
 **Left-censored** at $t$ (system already failed):
 $$
-\ell_i = \log \frac{\sum_{j \in C_i} \int_0^{t} w_j(s)\,ds}
-{F_{\mathrm{sys}}(t;\, \boldsymbol{\lambda})}.
+\ell_i = \log F_{\mathrm{sys}}(t;\, \boldsymbol{\lambda})
+  = \log \sum_{j=1}^{m} \int_0^{t} w_j(s)\,ds.
 $$
 
 **Interval-censored** on $(a, b]$:
 $$
-\ell_i = \log \frac{\sum_{j \in C_i} \int_a^{b} w_j(s)\,ds}
-{F_{\mathrm{sys}}(b) - F_{\mathrm{sys}}(a)}.
+\ell_i = \log \bigl[F_{\mathrm{sys}}(b) - F_{\mathrm{sys}}(a)\bigr]
+  = \log \sum_{j=1}^{m} \int_a^{b} w_j(s)\,ds.
 $$
 
 All integrals $\int_a^b w_j(s)\,ds$ are computed analytically by
@@ -171,7 +170,7 @@ ll_fn(df, c(1, 1, 1))
 
 ## Data generation
 
-We generate $n = 100$ system lifetimes from a 3-component parallel system
+We generate $n = 50$ system lifetimes from a 3-component parallel system
 with rates $\boldsymbol{\lambda} = (0.5, 0.3, 0.2)$ under Scheme 0 (system
 lifetime only --- no component-level information).
 
@@ -194,8 +193,8 @@ system fails, not which component failed last. This is the Scheme 0
 
 ## Fitting
 
-The `fit(model)` closure performs multi-start L-BFGS-B optimization with
-Nelder-Mead fallback.  Standard errors come from the observed Fisher
+The `fit(model)` closure searches from several starting values; one is
+enough here.  `?solve_mle` describes the method.  Standard errors come from the observed Fisher
 information (inverse of the negative Hessian at the MLE).
 
 ```{r fit-model}
@@ -247,8 +246,8 @@ comparison
 
 # Permutation Symmetry
 
-Under Scheme 0, all components are candidates for every observation.  The
-log-likelihood is then **invariant under permutation** of the parameter
+Under Scheme 0, nothing tells which component is which.  The
+log-likelihood is therefore **invariant under permutation** of the parameter
 vector: swapping $\lambda_1 \leftrightarrow \lambda_2$ yields the same
 log-likelihood value.  This means there are $m!$ equivalent global maxima.
 
@@ -279,9 +278,10 @@ The log-likelihood values are identical (up to machine precision).  This
 symmetry has two important consequences:
 
 1. **Initialization matters.** The optimizer may converge to any of the $m!$
-   equivalent modes.  The `default_init_exp()` function uses a **spread
-   initialization** --- rates spaced as `lam0 * seq(0.5, 1.5, length.out = m)`
-   --- to break the symmetry and consistently find the ascending-order mode.
+   equivalent modes.  Equal rates are a stationary point, so a search must not
+   start there.  The default starting rates are spread out in ascending order,
+   as `lam0 * seq(0.5, 1.5, length.out = m)`.  The estimates often come out in
+   that order too, but this is not guaranteed.
 
 2. **Sorted matching for Monte Carlo.** When evaluating estimator performance
    across replications, we sort both the estimates and the true parameters in
@@ -295,17 +295,15 @@ We assess the MLE's finite-sample performance via Monte Carlo simulation.
 For each replicate, we generate data from the true model, fit the MLE, and
 record the estimates, standard errors, and confidence interval coverage.
 
-```{r mc-precomputed, include=FALSE, eval=!run_long}
-# When run_long = FALSE, we run a small demo instead of loading precomputed
-# results.  The full simulation (R = 100, n = 300) takes several minutes.
-```
-
-```{r mc-full, eval=run_long, echo=run_long, cache=TRUE}
+```{r mc}
+# Three small replicates by default, to keep the build short.  Set
+# run_long <- TRUE at the top of the source for a study of a useful size.
 set.seed(2026)
 
-R <- 100        # Monte Carlo replications
-n_mc <- 300     # Sample size per replicate
-alpha <- 0.05   # Significance level
+R <- if (run_long) 100 else 3          # Monte Carlo replications
+n_mc <- if (run_long) 300 else 50      # Sample size per replicate
+starts_mc <- if (run_long) 10L else 1L # Starting values per fit
+alpha <- 0.05                          # Significance level
 
 theta_true_mc <- c(0.5, 0.3, 0.2)
 theta_sorted <- sort(theta_true_mc)
@@ -314,76 +312,22 @@ m_mc <- length(theta_true_mc)
 gen_mc <- rdata(model)
 fit_mc <- fit(model)
 
-# Storage
-estimates <- matrix(NA, nrow = R, ncol = m_mc)
-se_hat <- matrix(NA, nrow = R, ncol = m_mc)
-ci_lower <- matrix(NA, nrow = R, ncol = m_mc)
-ci_upper <- matrix(NA, nrow = R, ncol = m_mc)
+estimates <- se_hat <- ci_lower <- ci_upper <- matrix(NA, nrow = R, ncol = m_mc)
 converged <- logical(R)
 
 for (r in seq_len(R)) {
   df_r <- gen_mc(theta = theta_true_mc, n = n_mc)
-  res_r <- tryCatch(fit_mc(df_r, n_starts = 10L), error = function(e) NULL)
+  res_r <- fit_mc(df_r, n_starts = starts_mc)
+  if (!res_r$converged) next
 
-  if (!is.null(res_r) && !any(is.na(coef(res_r)))) {
-    # Sort estimates ascending for identifiability
-    ord <- order(coef(res_r))
-    estimates[r, ] <- coef(res_r)[ord]
-    se_r <- sqrt(diag(vcov(res_r)))
-    se_hat[r, ] <- se_r[ord]
-    ci_r <- confint(res_r, level = 1 - alpha)
-    ci_lower[r, ] <- ci_r[ord, 1]
-    ci_upper[r, ] <- ci_r[ord, 2]
-    converged[r] <- TRUE
-  }
-}
-
-# Save for reproducibility
-saveRDS(
-  list(estimates = estimates, se_hat = se_hat,
-       ci_lower = ci_lower, ci_upper = ci_upper,
-       converged = converged, R = R, n_mc = n_mc,
-       theta_sorted = theta_sorted, alpha = alpha),
-  file.path(tempdir(), "precomputed_exp_parallel.rds")
-)
-```
-
-```{r mc-small, eval=!run_long}
-# Small demo: R = 5 replications for illustration (keeps build < 30 sec).
-# Set run_long = TRUE above for the full R = 100 simulation.
-set.seed(2026)
-
-R <- 3
-n_mc <- 50
-alpha <- 0.05
-
-theta_true_mc <- c(0.5, 0.3, 0.2)
-theta_sorted <- sort(theta_true_mc)
-m_mc <- length(theta_true_mc)
-
-gen_mc <- rdata(model)
-fit_mc <- fit(model)
-
-estimates <- matrix(NA, nrow = R, ncol = m_mc)
-se_hat <- matrix(NA, nrow = R, ncol = m_mc)
-ci_lower <- matrix(NA, nrow = R, ncol = m_mc)
-ci_upper <- matrix(NA, nrow = R, ncol = m_mc)
-converged <- logical(R)
-
-for (r in seq_len(R)) {
-  df_r <- gen_mc(theta = theta_true_mc, n = n_mc)
-  res_r <- tryCatch(fit_mc(df_r, n_starts = 1L), error = function(e) NULL)
-
-  if (!is.null(res_r) && !any(is.na(coef(res_r)))) {
-    ord <- order(coef(res_r))
-    estimates[r, ] <- coef(res_r)[ord]
-    se_r <- sqrt(diag(vcov(res_r)))
-    se_hat[r, ] <- se_r[ord]
-    ci_r <- confint(res_r, level = 1 - alpha)
-    ci_lower[r, ] <- ci_r[ord, 1]
-    ci_upper[r, ] <- ci_r[ord, 2]
-    converged[r] <- TRUE
-  }
+  # Sort the estimates, and everything that belongs to them
+  ord <- order(coef(res_r))
+  estimates[r, ] <- coef(res_r)[ord]
+  se_hat[r, ] <- sqrt(diag(vcov(res_r)))[ord]
+  ci_r <- confint(res_r, level = 1 - alpha)
+  ci_lower[r, ] <- ci_r[ord, 1]
+  ci_upper[r, ] <- ci_r[ord, 2]
+  converged[r] <- TRUE
 }
 ```
 
@@ -423,16 +367,16 @@ mc_table <- data.frame(
 mc_table
 ```
 
-Key observations:
+Three replicates only show the layout of the table.  In the full study, look
+for these patterns:
 
-- **Bias** should be near zero for a correctly specified MLE.
-- **RMSE** reflects finite-sample variability; the smallest rate
-  ($\lambda_{(1)} = 0.2$) is typically estimated with larger relative error
-  because it contributes least to the system density (its component is
-  least likely to be the last to fail).
-- **Coverage** near 0.95 validates the Hessian-based confidence intervals.
-  Note that the SE ratio artifact --- Hessian-based SEs computed at the
-  unsorted MLE, then reordered --- can cause mild under- or over-coverage.
+- **Bias** and **RMSE** are largest for the largest rates.  At $n = 300$ the
+  large-sample standard errors are 0.031, 0.128 and 0.244 for the rates 0.2, 0.3
+  and 0.5.  The component with the smallest rate is the most likely to fail
+  last, so the system lifetimes say most about it.
+- **Coverage** can differ from 0.95.  Sorting mixes up components whose rates
+  are close compared with these standard errors, and the intervals rely on a
+  normal approximation.
 
 
 # Observation Functors
@@ -443,8 +387,9 @@ recorded.  Each functor maps a true system lifetime to an observed record
 
 ## Scheme 0: System lifetime with right-censoring
 
-`observe_right_censor(tau)` is the default: systems failing before $\tau$ are
-observed exactly, and those surviving past $\tau$ are right-censored.
+By default, `rdata()` records every system lifetime exactly.  With
+`observe_right_censor(tau)`, systems failing before $\tau$ are observed
+exactly, and those surviving past $\tau$ are right-censored.
 
 ```{r observe-scheme0}
 # Different censoring times
@@ -493,7 +438,7 @@ for (tau in tau_values) {
 }
 ```
 
-## Scheme 1: Periodic inspection
+## Periodic inspection of the system
 
 Under `observe_periodic(delta, tau)`, the system is inspected at times
 $\delta, 2\delta, 3\delta, \ldots$  The failure time is known only to lie
@@ -502,7 +447,7 @@ within the inspection interval containing it (interval-censored).
 ```{r observe-scheme1}
 obs_periodic <- observe_periodic(delta = 2, tau = 30)
 
-# System fails at t = 7.3 -> interval-censored to (6, 8]
+# System fails at t = 7.3 -> interval-censored to [6, 8)
 obs_periodic(7.3)
 
 # System survives past tau = 30 -> right-censored
@@ -520,9 +465,9 @@ res_s1 <- fit_fn(df_s1, n_starts = 1L)
 sort(coef(res_s1))
 ```
 
-Interval censoring retains more information than pure right-censoring at the
-same study duration, because every failure is localized to a finite window
-rather than lost entirely.
+Periodic inspection only brackets each failure, so it carries less information
+than continuous monitoring over the same study.  In exchange, nobody has to
+record the moment of failure.
 
 
 ```{r cleanup, include = FALSE}

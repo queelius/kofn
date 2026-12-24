@@ -28,8 +28,8 @@ decreasing hazard through a single shape parameter, making it the natural next
 step beyond exponential models.
 
 This vignette shows why the exponential machinery for parallel system
-estimation does not extend to Weibull components, and how the EM algorithm
-in `kofn` solves the resulting estimation problem.
+estimation does not extend to Weibull components, and the two ways in which
+`kofn` fits them: an EM algorithm and direct maximization of the likelihood.
 
 ```{r load-package}
 library(kofn)
@@ -96,19 +96,23 @@ For exponentials, $E[T_j \mid T_j < t]$ has a simple closed form. For
 Weibull, the truncated mean involves the incomplete gamma function, and
 the M-step requires solving a transcendental equation for the shape.
 
-### Direct MLE struggles
+### A difficult likelihood
 
-The direct MLE (`method = "mle"`) optimizes the Weibull parallel system
-log-likelihood numerically via L-BFGS-B with Nelder-Mead fallback. This
-works, but the likelihood surface has problematic features:
+Direct maximization (`method = "mle"`, the default) climbs the Weibull parallel
+system log-likelihood numerically. See `?solve_mle`. Whatever the method, this
+likelihood is difficult:
 
-- **Shape-scale confounding**: different $(\alpha, \beta)$ combinations
-  produce similar system CDFs, creating ridges in the likelihood surface.
-- **Boundary violations**: the optimizer can push shape estimates toward
-  zero or infinity, especially for fast-failing components whose lifetimes
-  are deeply left-censored under Scheme 0.
-- **Shape blow-up**: at $\alpha = 1$ (the exponential boundary), the
-  direct MLE's shape RMSE can be 24 times worse than the EM's.
+- **Little information about fast components.** Their lifetimes are deeply
+  left-censored under Scheme 0. Different $(\alpha, \beta)$ combinations then
+  produce similar system CDFs, so their estimates vary widely.
+- **Several local maxima.** A single search often stops at a lower one. By
+  default `fit()` runs five searches and keeps the best.
+- **No upper limit.** The likelihood grows without bound as the shape of one
+  component grows while its scale stays at the smallest observed lifetime. The
+  estimate is therefore the highest *local* maximum that was found.
+- **No maximum at all for some components.** In some samples the likelihood
+  keeps rising as one component fails ever earlier. `fit()` then warns and
+  sets `converged` to `FALSE`.
 
 ```{r direct-mle-demo}
 # Generate data from a Weibull parallel system
@@ -135,7 +139,7 @@ cat(sprintf("  Converged: %s\n", result_mle$converged))
 
 ## The EM algorithm
 
-The EM algorithm sidesteps the difficult joint optimization by
+The EM algorithm replaces the joint optimization by
 introducing a latent variable: **which component failed last**. In a
 parallel system ($k = m$), the system lifetime is $T = \max_j T_j$, so
 exactly one component has $T_j = T$ (the critical component) and all
@@ -230,13 +234,14 @@ true_par <- c(1.5, 2.0, 2.0, 3.0)
 gen <- rdata(model_em)
 df <- gen(true_par, n = 50)
 
+# One start each, so that both begin at the same point
 # Fit with EM
 fit_em_fn <- fit(model_em)
-result_em <- fit_em_fn(df)
+result_em <- fit_em_fn(df, n_starts = 1L)
 
 # Fit with direct MLE
 fit_mle_fn <- fit(model_mle)
-result_mle <- fit_mle_fn(df)
+result_mle <- fit_mle_fn(df, n_starts = 1L)
 
 # Compare
 cat("True parameters:\n")
@@ -255,79 +260,79 @@ cat(sprintf("  Component 1: shape = %.3f, scale = %.3f\n",
 cat(sprintf("  Component 2: shape = %.3f, scale = %.3f\n",
             result_mle$shapes[2], result_mle$scales[2]))
 cat(sprintf("  Converged: %s\n", result_mle$converged))
+cat("\nLog-likelihoods:", logLik(result_em), logLik(result_mle), "\n")
 ```
 
-On a single dataset, both methods may produce similar estimates. The EM's
-advantage becomes apparent across many replications, especially when
-shape parameters are near 1.0 or components have very different scales.
+Both methods climb the same likelihood, so they give the same estimates when
+they reach the same maximum. This is not the highest one. The default five
+starts find another, with the roles of the components exchanged:
+
+```{r more-starts}
+logLik(fit_mle_fn(df))
+```
 
 
 ## Shape effect on estimation difficulty
 
-```{r shape-effect-sim, eval = run_long}
-# Full simulation: vary shape, compare EM vs MLE (takes several minutes).
-# Set run_long <- TRUE in setup chunk to reproduce.
-set.seed(2026)
-alphas <- c(0.5, 1.0, 1.5, 2.0, 3.0)
-R <- 200; n <- 300
-
-for (a in alphas) {
-  true_par <- c(a, 2.0, a, 3.0)
-  mdl_em  <- kofn(k = 2, m = 2, component = dfr_weibull(), method = "em")
-  mdl_mle <- kofn(k = 2, m = 2, component = dfr_weibull(), method = "mle")
-  gen <- rdata(mdl_em)
-  f_em <- fit(mdl_em); f_mle <- fit(mdl_mle)
-
-  em_sh <- mle_sh <- matrix(NA, R, 2)
+```{r typical-error, eval = run_long}
+# Median absolute error of direct maximization over 100 samples of 300 system
+# lifetimes. Set run_long <- TRUE in the setup chunk to run it.
+typical_error <- function(true_par, scenario, R = 100, n = 300) {
+  m <- length(true_par) / 2
+  model <- kofn(k = m, m = m, component = dfr_weibull())
+  errors <- matrix(NA, R, 2 * m)
   for (r in seq_len(R)) {
-    d <- gen(true_par, n = n)
-    re <- tryCatch(f_em(d), error = function(e) NULL)
-    rm <- tryCatch(f_mle(d), error = function(e) NULL)
-    if (!is.null(re) && re$converged) em_sh[r, ] <- sort(re$shapes)
-    if (!is.null(rm) && rm$converged) mle_sh[r, ] <- sort(rm$shapes)
+    set.seed(1000 * scenario + r)
+    df <- rdata(model)(true_par, n = n)
+    set.seed(r)
+    result <- suppressWarnings(fit(model)(df))
+    if (!result$converged) next
+    # System lifetimes do not name the components: order them by scale
+    by_scale <- order(result$scales)
+    errors[r, ] <- abs(rbind(result$shapes, result$scales)[, by_scale] - true_par)
   }
-  ok_em <- complete.cases(em_sh); ok_mle <- complete.cases(mle_sh)
-  cat(sprintf("alpha=%.1f: EM RMSE=%.3f, MLE RMSE=%.3f\n", a,
-    sqrt(mean((em_sh[ok_em,] - a)^2)), sqrt(mean((mle_sh[ok_mle,] - a)^2))))
+  c(converged = mean(!is.na(errors[, 1])), apply(errors, 2, median, na.rm = TRUE))
+}
+
+alphas <- c(0.5, 1.0, 1.5, 2.0, 3.0)
+for (i in seq_along(alphas)) {
+  print(round(typical_error(c(alphas[i], 2, alphas[i], 3), scenario = i), 3))
 }
 ```
 
-The table below summarizes the shape effect results from 200 Monte Carlo
-replications per configuration ($n = 300$, two-component parallel system
-with scales $(\beta_1, \beta_2) = (2, 3)$, common shape $\alpha$).
+The table shows the output of that code, run in December 2026: two components
+with scales $(\beta_1, \beta_2) = (2, 3)$ and a common shape $\alpha$, 100
+samples of $n = 300$ lifetimes, five starts per fit. Each entry is a median
+absolute error. The mean squared error would not be useful, because a few
+samples give the fast component a very large shape.
 
-| $\alpha$ | EM Conv. (%) | EM Shape RMSE | EM Scale RMSE | MLE Conv. (%) | MLE Shape RMSE | MLE Scale RMSE |
-|:--------:|:----------:|:----------:|:-----------:|:----------:|:-----------:|:----------:|
-| 0.5 | 98 | 0.21 | 2.06 | 100 | 0.64 | 2.21 |
-| 1.0 | 100 | 0.32 | 0.82 | 100 | 7.49 | 0.91 |
-| 1.5 | 100 | 0.50 | 0.53 | 100 | 2.05 | 0.55 |
-| 2.0 | 100 | 0.74 | 0.40 | 100 | 0.91 | 0.40 |
-| 3.0 | 100 | 0.97 | 0.24 | 100 | 1.26 | 0.26 |
+| $\alpha$ | Converged (%) | Shape, fast | Shape, slow | Scale, fast | Scale, slow |
+|:--------:|:----------:|:----------:|:-----------:|:----------:|:-----------:|
+| 0.5 | 98 | 0.12 | 0.13 | 1.56 | 2.53 |
+| 1.0 | 100 | 0.28 | 0.21 | 0.90 | 0.73 |
+| 1.5 | 100 | 0.36 | 0.25 | 0.39 | 0.23 |
+| 2.0 | 100 | 0.44 | 0.25 | 0.28 | 0.18 |
+| 3.0 | 100 | 0.49 | 0.19 | 0.19 | 0.07 |
 
-Two systematic patterns emerge:
+1. **Scales are easier for higher shapes.** Their error falls from about the
+   size of the scale itself at $\alpha = 0.5$ to a tenth of it or less at
+   $\alpha = 3$. A higher shape concentrates the lifetimes.
 
-1. **Shape RMSE increases with $\alpha$** (0.21 at $\alpha = 0.5$ to
-   0.97 at $\alpha = 3.0$), while **scale RMSE decreases** (2.06 to
-   0.24). Higher shapes concentrate the Weibull distribution, making
-   scales easier to pin down but creating a steeper likelihood surface
-   where the shape is harder to identify.
+2. **The fast component's shape is the hardest to estimate** when
+   $\alpha \ge 1$. Its error stays between 15% and 30% of $\alpha$ throughout.
 
-2. **The EM dominates in shape recovery.** At $\alpha = 1.0$ (the
-   exponential boundary), the EM achieves shape RMSE = 0.32 while the
-   direct MLE explodes to 7.49 -- a 24-fold difference. The MLE's shape
-   estimates for the fast component are driven to extreme values by the
-   flat likelihood ridge along the shape-scale confounding direction.
-   Both methods achieve nearly identical scale RMSE, confirming they find
-   the same likelihood optima when they converge -- the EM simply reaches
-   them more reliably.
+**The EM does not change these numbers.** In the first ten samples of each
+row, one EM run reached the same log-likelihood as direct maximization, to
+within 0.01, in 49 of 50 cases. In the other case it stopped at a lower
+maximum. The EM run took longer than the five direct searches together.
 
 
 ## Mixed shapes: DFR + IFR systems
 
 Real systems contain components with heterogeneous failure mechanisms.
 A motor with early-life electrical failures (DFR, $\alpha < 1$) and
-mechanical wear-out (IFR, $\alpha > 1$) is a natural example. The EM
-handles this shape diversity better than direct MLE.
+mechanical wear-out (IFR, $\alpha > 1$) is a natural example. Nothing in
+either method has to change.
 
 ```{r mixed-shapes-demo}
 set.seed(456)
@@ -343,7 +348,7 @@ df <- gen(true_par, n = 50)
 fit_em_fn  <- fit(model_em)
 fit_mle_fn <- fit(model_mle)
 
-result_em  <- fit_em_fn(df)
+result_em  <- fit_em_fn(df, n_starts = 1L)
 result_mle <- fit_mle_fn(df)
 
 cat("Mixed DFR + IFR system: alpha = (0.8, 1.5), beta = (2.0, 3.0)\n\n")
@@ -360,52 +365,32 @@ cat(sprintf("  Component 2: shape = %.3f (true 1.5), scale = %.3f (true 3.0)\n",
 ```
 
 ```{r mixed-shapes-sim, eval = run_long}
-# Full mixed-shape simulation (set run_long <- TRUE to reproduce)
-set.seed(2026)
-scenarios <- list(
-  mild  = list(par = c(0.8, 2.0, 1.5, 3.0), label = "Mild (0.8, 1.5)"),
-  strong = list(par = c(0.5, 2.0, 3.0, 3.0), label = "Strong (0.5, 3.0)"),
-  three = list(par = c(0.7, 1.5, 1.5, 2.0, 2.5, 3.0),
-               label = "Three-comp (0.7, 1.5, 2.5)")
-)
-R <- 200; n <- 300
-for (sc in scenarios) {
-  m <- length(sc$par) / 2
-  mdl <- kofn(k = m, m = m, component = dfr_weibull(), method = "em")
-  gen <- rdata(mdl); f <- fit(mdl)
-  true_sh <- sc$par[seq(1, length(sc$par), by = 2)]
-  errs <- numeric(0)
-  for (r in seq_len(R)) {
-    res <- tryCatch(f(gen(sc$par, n = n)), error = function(e) NULL)
-    if (!is.null(res) && res$converged)
-      errs <- c(errs, (sort(res$shapes) - sort(true_sh))^2)
-  }
-  cat(sprintf("%s: EM shape RMSE = %.2f\n", sc$label, sqrt(mean(errs))))
-}
+mild   <- c(0.8, 2.0, 1.5, 3.0)
+strong <- c(0.5, 2.0, 3.0, 3.0)
+three  <- c(0.7, 1.5, 1.5, 2.0, 2.5, 3.0)
+print(round(typical_error(mild, scenario = 6), 3))
+print(round(typical_error(strong, scenario = 7), 3))
+print(round(typical_error(three, scenario = 8), 3))
 ```
 
-Across replications, three scenarios illustrate the pattern:
+The same simulation gives these median absolute errors of the shapes:
 
-- **Mild mix** ($\alpha = (0.8, 1.5)$): Both methods converge reliably.
-  Mean shape RMSE is 0.34 (EM) -- the modest shape separation makes this
-  a tractable problem.
+- **Mild mix** ($\alpha = (0.8, 1.5)$): 0.18 for the fast component and 0.13
+  for the slow one.
 
-- **Strong mix** ($\alpha = (0.5, 3.0)$): One DFR component with
-  unbounded hazard at $t = 0$ and one strongly IFR component that fails
-  in a narrow window. This creates a bimodal posterior over which
-  component failed last. Mean shape RMSE is 0.39 (EM).
+- **Strong mix** ($\alpha = (0.5, 3.0)$): 0.03 and 0.14. Components that
+  differ this much are easy to tell apart.
 
-- **Three-component** ($\alpha = (0.7, 1.5, 2.5)$): The fast component
-  ($\alpha = 0.7$, $\beta = 1.5$) is deeply left-censored, producing
-  shape RMSE of 3.60 under EM. The EM still outperforms direct MLE:
-  mean shape RMSE 1.62 vs. 5.32, with the MLE's fast-component shape
-  RMSE reaching 14.7 from boundary violations.
+- **Three components** ($\alpha = (0.7, 1.5, 2.5)$): 0.40, 0.72 and 0.29, and
+  only 94 of 100 fits converged. Three components have more local maxima. In 6
+  of 10 samples, a single EM run stopped at a lower maximum than five direct
+  searches. Use more starts, or inspect the components.
 
 
 ## Base R stats integration
 
-The `kofn` package returns `fisher_mle` objects (from `likelihood.model`),
-which provide standard R methods for inference. This means `coef()`,
+Fitted `kofn` models have the class `mle_fit` from `algebraic.mle`, which
+provides standard R methods for inference. This means `coef()`,
 `vcov()`, `logLik()`, `AIC()`, `confint()`, and `summary()` all work
 out of the box.
 
@@ -417,7 +402,7 @@ true_par <- c(1.5, 2.0, 2.0, 3.0)
 df <- gen(true_par, n = 50)
 
 fit_em_fn <- fit(model_em)
-result <- fit_em_fn(df)
+result <- fit_em_fn(df, n_starts = 1L)
 
 # Coefficient extraction
 cat("coef():\n")
@@ -462,10 +447,10 @@ break:
    sums of different power functions, not simple exponentials.
 2. **No memoryless property**: truncated moments require incomplete
    gamma functions instead of elementary formulas.
-3. **Shape-scale confounding**: the likelihood surface has ridges that
-   trap gradient-based optimizers.
+3. **A difficult likelihood**: several local maxima, no upper limit, and
+   little information about the fast components.
 
-The EM algorithm addresses these difficulties by:
+The EM algorithm deals with the first two by:
 
 - Decomposing the $2m$-dimensional optimization into $m$ independent
   one-dimensional profile optimizations.
@@ -473,13 +458,10 @@ The EM algorithm addresses these difficulties by:
 - Using numerically stable truncated Weibull moments via the
   $U = (T/\beta)^{\alpha} \sim \text{Exp}(1)$ substitution.
 
-The result is substantially better shape recovery than direct MLE,
-particularly at $\alpha = 1.0$ (24x improvement) and for multi-component
-systems with mixed shapes (3.3x improvement). Both methods achieve
-similar scale RMSE -- the EM's advantage is structural, preventing the
-boundary violations and parameter blow-up that plague gradient-based
-optimization on the Weibull likelihood surface.
+Direct maximization of the same likelihood reaches the same maxima in less
+time. The third difficulty comes from the data and the model, so no algorithm
+removes it.
 
 For applications requiring even better shape estimation, the package also
 supports Scheme 1 (periodic inspection), which provides component-level
-interval censoring data. See `vignette("scheme1")` for details.
+interval censoring data. See `vignette("periodic-inspection")` for details.

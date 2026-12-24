@@ -1,6 +1,6 @@
 Package: kofn
 Title: Maximum Likelihood Estimation for k-Out-of-n System Data
-Version: 0.4.0
+Version: 0.5.0
 Authors@R: person("Alexander", "Towell",
     email = "lex@metafunctor.com",
     role = c("aut", "cre"),
@@ -26,14 +26,14 @@ Depends: R (>= 4.1.0)
 Imports:
     stats,
     numDeriv,
-    likelihood.model,
-    compositional.mle,
+    algebraic.mle (>= 2.1.0),
+    likelihood.model (>= 1.1.0),
+    compositional.mle (>= 2.1.0),
     generics,
-    dist.structure,
-    algebraic.dist,
-    flexhaz (>= 0.5.2)
+    dist.structure (>= 0.6.0),
+    algebraic.dist (>= 1.1.0),
+    flexhaz (>= 0.6.0)
 Suggests:
-    algebraic.mle,
     maskedcauses,
     testthat (>= 3.0.0),
     knitr,
