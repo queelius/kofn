@@ -4,6 +4,11 @@
   `solve_mle()` uses its Nelder-Mead fallback. The fallback fits on the log
   scale. The estimate was converted back but its covariance was not. This
   affected many ordinary fits, so refit any model whose standard errors matter.
+* The likelihood of a two-component series system (`k = 1`, `m = 2`) with exact
+  failure times was wrong, because `dist.structure` up to 0.5.1 returned a wrong
+  density for it. Estimates were wrong too: in one simulated example the fitted
+  rates added up to 4.22 instead of 2.74. Update `dist.structure` and refit.
+  Other values of `k` and `m` were correct.
 
 * `loglik_scheme1()` and `fit_scheme1()` now use the exact joint likelihood of
   the system failure time and the inspection intervals, for every `k`. The old
