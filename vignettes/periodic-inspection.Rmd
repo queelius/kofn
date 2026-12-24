@@ -29,8 +29,8 @@ When we observe only the lifetime of a parallel system --- the time until
 the *last* component fails --- the system lifetime
 $T = \max(T_1, \ldots, T_m)$ is a single number, but we want to recover
 $m$ individual component lifetime distributions. Components that fail
-quickly ("fast" components) have $F_j(T) \approx 1$ at the system
-failure time, contributing almost no curvature to the likelihood.
+quickly ("fast" components) have $F_j(T)$ close to 1 at the system
+failure time, contributing little curvature to the likelihood.
 Slow components dominate the system density and are estimated better.
 This **information asymmetry** is the central practical obstacle.
 
@@ -85,9 +85,9 @@ system with parameters:
 
 Component 1 has a median lifetime of about 1.6 time units; Component 2's
 median is about 2.5. At the system failure time $T = \max(T_1, T_2)$,
-the fast component has almost surely already failed --- its CDF
-$F_1(T) \approx 1$, so the likelihood surface is nearly flat with respect
-to Component 1's parameters.
+the fast component is the more likely to have failed earlier. Its CDF
+$F_1(T)$ is then close to 1, so the likelihood changes little with
+Component 1's parameters.
 
 ```{r asymmetry-demo}
 set.seed(42)
@@ -108,16 +108,15 @@ summary(df0$t)
 # At the median system lifetime, how much has each component's CDF accumulated?
 t_med <- median(df0$t)
 cat(sprintf("\nAt median system time %.2f:\n", t_med))
-cat(sprintf("  F_1(t) = %.4f  (fast component: nearly saturated)\n",
+cat(sprintf("  F_1(t) = %.4f  (fast component)\n",
             pweibull(t_med, shape = 1.5, scale = 2.0)))
-cat(sprintf("  F_2(t) = %.4f  (slow component: still informative)\n",
+cat(sprintf("  F_2(t) = %.4f  (slow component)\n",
             pweibull(t_med, shape = 2.0, scale = 3.0)))
 ```
 
-With $F_1(T) \approx 1$, Component 1's contribution to the system
-density is a tiny fraction of the total, and the likelihood carries
-almost no information about $\alpha_1$ and $\beta_1$. Fitting under
-Scheme 0 confirms this:
+The likelihood therefore carries much less information about $\alpha_1$
+and $\beta_1$ than about the slow component. Fitting under Scheme 0 shows
+it in the standard errors:
 
 ```{r scheme0-fit}
 # Fit under Scheme 0 using the EM algorithm
@@ -267,7 +266,7 @@ print(results, row.names = FALSE)
 # Monte Carlo comparison: run_long = TRUE to execute
 set.seed(2024)
 n_rep <- 100
-solver_mle <- fit(model_mle)  # same maximum as EM, reached sooner
+solver_mle <- fit(model_mle)  # same likelihood as EM, much faster
 n <- 300
 delta <- 0.5
 
@@ -286,10 +285,12 @@ for (r in seq_len(n_rep)) {
 
   # Scheme 0
   df_s0 <- data.frame(t = sys_times)
-  res0 <- tryCatch(solver_mle(df_s0, n_starts = 1L),
-                    error = function(e) NULL)
-  if (!is.null(res0) && res0$converged) {
-    est_s0[r, ] <- coef(res0)
+  df_s0$omega <- "exact"
+  res0 <- solver_mle(df_s0, n_starts = 5L)
+  if (res0$converged) {
+    # System lifetimes do not name the components: put the smaller scale first
+    by_scale <- order(res0$scales)
+    est_s0[r, ] <- rbind(res0$shapes, res0$scales)[, by_scale]
     conv_s0[r] <- TRUE
   }
 
@@ -309,44 +310,35 @@ for (r in seq_len(n_rep)) {
   if (r %% 50 == 0) message(sprintf("  Replicate %d / %d", r, n_rep))
 }
 
-# Compute RMSE for converged replicates
-rmse <- function(est, truth) {
-  valid <- !is.na(est)
-  sqrt(mean((est[valid] - truth)^2))
-}
+# Median absolute error of the converged replicates. A few Scheme 0 fits are so
+# far off that they alone would decide the RMSE.
+typical_error <- function(est, truth) median(abs(est - truth), na.rm = TRUE)
 
-cat("\n=== Monte Carlo RMSE (n = 300, n_rep = 100) ===\n\n")
+cat("\n=== Median absolute error (n = 300, n_rep = 100) ===\n\n")
 param_names <- c("shape_1", "scale_1", "shape_2", "scale_2")
 for (p in seq_along(theta_true)) {
-  r0 <- rmse(est_s0[, p], theta_true[p])
-  r1 <- rmse(est_s1[, p], theta_true[p])
-  cat(sprintf("  %-8s  Scheme 0: %.4f   Scheme 1: %.4f   ratio: %.1fx\n",
-              param_names[p], r0, r1, r0 / r1))
+  e0 <- typical_error(est_s0[, p], theta_true[p])
+  e1 <- typical_error(est_s1[, p], theta_true[p])
+  cat(sprintf("  %-8s  Scheme 0: %.3f   Scheme 1: %.3f   ratio: %.1fx\n",
+              param_names[p], e0, e1, e0 / e1))
 }
-cat(sprintf("\n  Median absolute error of shape_1: Scheme 0 = %.2f, Scheme 1 = %.2f\n",
-            median(abs(est_s0[, 1] - theta_true[1]), na.rm = TRUE),
-            median(abs(est_s1[, 1] - theta_true[1]), na.rm = TRUE)))
 cat(sprintf("\n  Convergence: Scheme 0 = %d/%d, Scheme 1 = %d/%d\n",
             sum(conv_s0), n_rep, sum(conv_s1), n_rep))
 ```
 
 ```{r mc-results-precomputed, eval = !run_long}
 # Output of the chunk above, run in December 2026:
-cat("=== Monte Carlo RMSE (n = 300, n_rep = 100, pre-computed) ===\n\n")
-cat("  Parameter  Scheme 0    Scheme 1    Ratio (S0/S1)\n")
-cat("  --------   --------    --------    -------------\n")
-cat("  shape_1    2.6522      0.0729      36.4x\n")
-cat("  scale_1    0.6879      0.0876       7.9x\n")
-cat("  shape_2    0.3205      0.0933       3.4x\n")
-cat("  scale_2    0.3302      0.0886       3.7x\n")
-cat("\n  Median absolute error of shape_1: Scheme 0 = 0.33, Scheme 1 = 0.06\n")
-cat("\n  Convergence: Scheme 0 = 93/100, Scheme 1 = 100/100\n")
+cat("=== Median absolute error (n = 300, n_rep = 100, pre-computed) ===\n\n")
+cat("  shape_1   Scheme 0: 0.354   Scheme 1: 0.055   ratio: 6.5x\n")
+cat("  scale_1   Scheme 0: 0.528   Scheme 1: 0.052   ratio: 10.1x\n")
+cat("  shape_2   Scheme 0: 0.289   Scheme 1: 0.062   ratio: 4.7x\n")
+cat("  scale_2   Scheme 0: 0.307   Scheme 1: 0.050   ratio: 6.1x\n")
+cat("\n  Convergence: Scheme 0 = 100/100, Scheme 1 = 100/100\n")
 ```
 
-**Periodic inspection helps the worst-estimated component most.** A few
-Scheme 0 fits put the fast component's shape far from the truth, and they
-dominate its RMSE. The typical (median) error of that shape falls from
-0.33 to 0.06. The slow component's RMSE falls by a factor of about 3.5.
+**Periodic inspection helps the worst-estimated component most.** The
+typical error of the fast component's parameters falls by a factor of 6 to
+10, that of the slow component's by a factor of 5 to 6.
 
 
 ## 5. Sensitivity to inspection interval width
@@ -357,6 +349,7 @@ a fine inspection grid. For this system it depends on it only weakly.
 ```{r delta-sensitivity, eval = run_long}
 # Sensitivity analysis: delta in {0.1, 0.5, 1.0, 2.0}
 set.seed(2024)
+rmse <- function(est, truth) sqrt(mean((est - truth)^2, na.rm = TRUE))
 deltas <- c(0.1, 0.5, 1.0, 2.0)
 n_rep_sens <- 100
 n <- 300
@@ -406,7 +399,7 @@ cat("  delta    shape_1   scale_1   shape_2   scale_2\n")
 cat("  -----    -------   -------   -------   -------\n")
 cat("  0.1      0.0686    0.0869    0.0915    0.0880\n")
 cat("  0.5      0.0709    0.0849    0.0862    0.0885\n")
-cat("  1.0      0.0786    0.1015    0.1019    0.0857\n")
+cat("  1.0      0.0786    0.1015    0.1018    0.0857\n")
 cat("  2.0      0.1202    0.0969    0.1008    0.0918\n")
 ```
 
@@ -421,9 +414,8 @@ data the large-sample standard errors would be 0.068, 0.081, 0.090 and
 ## 6. Information-theoretic interpretation
 
 Under Scheme 0, the fast component's information comes through
-$f_1(t) \cdot \prod_{k \neq 1} F_k(t)$, but $F_1(T) \approx 1$ makes
-this nearly constant with respect to Component 1's parameters --- a flat
-likelihood surface. Under Scheme 1, the interval-censoring term
+$F_1(t)$, and it changes little with Component 1's parameters when it is
+close to 1 --- a flat likelihood surface. Under Scheme 1, the interval-censoring term
 $F_j(a_j^+) - F_j(a_j^-)$ varies meaningfully with the parameters even
 for the fast component: two inspection intervals suffice to distinguish
 increasing from decreasing hazard.
@@ -459,8 +451,8 @@ lacks --- and that Scheme 1 provides for free.
 ## 7. Fisher information comparison
 
 The `compare_fisher_info()` function quantifies the total information
-content of each scheme using the determinant of the observed Fisher
-information matrix. The determinant ratio
+content of each scheme using the determinant of the Fisher information
+matrix. The determinant ratio
 $\det(I_{\text{Scheme } k}) / \det(I_{\text{Scheme } \ell})$
 is a scalar summary of relative efficiency, with values less than 1
 indicating that Scheme $\ell$ is more informative.
@@ -479,26 +471,22 @@ cat(sprintf("  Median det(I), Scheme 0: %.4e\n", fi$median_det["scheme0"]))
 cat(sprintf("  Median det(I), Scheme 1: %.4e\n", fi$median_det["scheme1"]))
 cat(sprintf("  Median det(I), Scheme 2: %.4e\n", fi$median_det["scheme2"]))
 cat(sprintf("\n  Efficiency ratios:\n"))
-cat(sprintf("    Scheme 0 / Scheme 1 = %.4f  (Scheme 1 is %.1fx more informative)\n",
-            fi$efficiency_01, 1 / fi$efficiency_01))
+cat(sprintf("    Scheme 0 / Scheme 1 = %.1e\n", fi$efficiency_01))
 cat(sprintf("    Scheme 1 / Scheme 2 = %.4f  (Scheme 1 recovers %.0f%% of complete-data info)\n",
             fi$efficiency_12, fi$efficiency_12 * 100))
-cat(sprintf("    Scheme 0 / Scheme 2 = %.6f\n", fi$efficiency_02))
-cat(sprintf("\n  Valid replicates: Scheme 0 = %d, Scheme 1 = %d, Scheme 2 = %d\n",
-            fi$n_valid["scheme0"], fi$n_valid["scheme1"], fi$n_valid["scheme2"]))
+cat(sprintf("    Scheme 0 / Scheme 2 = %.1e\n", fi$efficiency_02))
 ```
 
 ```{r fisher-precomputed, eval = !run_long}
 # Output of the chunk above, run in December 2026:
 cat("=== Fisher Information Determinant Comparison (pre-computed) ===\n\n")
-cat("  Median det(I), Scheme 0: 4.19e+04\n")
+cat("  Median det(I), Scheme 0: 1.13e+03\n")
 cat("  Median det(I), Scheme 1: 1.03e+08\n")
 cat("  Median det(I), Scheme 2: 1.20e+08\n")
 cat("\n  Efficiency ratios:\n")
-cat("    Scheme 0 / Scheme 1 = 0.0004\n")
+cat("    Scheme 0 / Scheme 1 = 1.1e-05\n")
 cat("    Scheme 1 / Scheme 2 = 0.86    (Scheme 1 recovers 86% of complete-data info)\n")
-cat("    Scheme 0 / Scheme 2 = 0.0003\n")
-cat("\n  Valid replicates: Scheme 0 = 5, Scheme 1 = 30, Scheme 2 = 30\n")
+cat("    Scheme 0 / Scheme 2 = 9.4e-06\n")
 ```
 
 Scheme 1 with $\delta = 0.5$ recovers about 86% of the complete-data
@@ -506,10 +494,9 @@ information. The rest is the cost of interval censoring. Inspections are a
 coarser record of the same component lifetimes, so this ratio cannot
 exceed 1 apart from sampling noise.
 
-Scheme 0 keeps almost nothing. Only 5 of the 30 samples had a positive
-definite information matrix, and the median over those 5 is too
-optimistic. Integrating the expected information numerically gives a
-ratio to complete data of about 0.00001.
+By this measure Scheme 0 keeps almost nothing: about 0.00001 of the
+complete-data determinant. The determinant multiplies the losses in all four
+parameters, so it shrinks much faster than the precision of any single one.
 
 
 ## 8. Scheme 1 across the k-spectrum
@@ -566,7 +553,7 @@ for (idx in seq_len(nrow(k_results))) {
 k_results
 ```
 
-In this sample, inspection lowers the mean error at every $k$ shown.
+In these samples, inspection lowers the mean error at every $k$ shown.
 
 When $k < m$, some components outlive the system. The likelihood is still
 exact: it adds up every way the intervals allow $k - 1$ failures before

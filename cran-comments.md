@@ -1,10 +1,21 @@
+## Draft for kofn 0.5.0, not submitted
+
+This version corrects wrong likelihoods, standard errors and default fits. See
+NEWS.md. It needs dependency versions that must be on CRAN first:
+
+* algebraic.dist (>= 1.1.0)
+* algebraic.mle (>= 2.1.0)
+* compositional.mle (>= 2.1.0)
+* dist.structure (>= 0.6.0)
+* flexhaz (>= 0.6.0)
+* likelihood.model (>= 1.1.0)
+
 ## R CMD check results
 
-0 errors | 0 warnings | 1 note
+0 errors | 0 warnings | 0 notes, with `--no-manual`, `_R_CHECK_CRAN_INCOMING_=false`
+and the dependency versions above installed from source.
 
-* One NOTE: "unable to verify current time" (system clock check, benign).
-
-## First CRAN submission (v0.4.0)
+## About the package
 
 kofn provides maximum likelihood estimation for k-out-of-n system data
 in the Fisherian tradition. A k-out-of-n system fails when k of m
@@ -14,40 +25,23 @@ individual components (one observed exactly, k-1 left-censored, m-k
 right-censored). The package supports exponential and Weibull components
 under three observation schemes (system lifetime only, periodic
 inspection, complete monitoring), with an EM algorithm for the Weibull
-parallel case where direct MLE is unreliable.
+parallel case.
 
 The package conforms to the 'likelihood.model' generics and returns
 fitted objects compatible with 'algebraic.mle'. The data-generating
 process and topology infrastructure are delegated to 'dist.structure';
 kofn focuses exclusively on inference for the k-out-of-n family.
 
-All dependencies are already on CRAN:
-
-* algebraic.dist (>= 1.0.0)
-* algebraic.mle (>= 2.0.2)
-* compositional.mle (>= 2.0.0)
-* dist.structure (>= 0.5.0)
-* flexhaz (>= 0.5.2)
-* generics
-* likelihood.model (>= 1.0.1)
-* numDeriv
-
 ## Vignette runtime
 
-Vignettes are configured to build under CRAN's per-vignette time
-budget. Heavier Monte Carlo simulations are gated by a `run_long`
-flag (default `FALSE`) so that the unconditional chunks complete in
-roughly 30 to 100 seconds each; the full 7-vignette build is about
-5 minutes locally.
+Each vignette builds in under 30 seconds locally. Longer simulations are gated by
+a `run_long` flag (default `FALSE`).
 
 ## Test runtime
 
-Local `devtools::test()` runs the full suite including stress tests
-in roughly 8 minutes. The stress tests (`test-stress.R`,
-`test-stress2.R`) use `skip_on_cran()` so that CRAN's incoming pretest
-runs only the fast tests, totaling roughly 50 seconds.
+The fast tests take about a minute. The stress tests (`test-stress.R`,
+`test-stress2.R`) use `skip_on_cran()` and take about 8 minutes locally.
 
 ## Test environments
 
-* local Ubuntu 24.04, R 4.3.3
-* win-builder (R-devel and R-release)
+* local Linux only so far; win-builder has not been run for this version

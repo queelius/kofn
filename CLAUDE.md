@@ -51,7 +51,8 @@ from `kofn` and `likelihood_model`.
 
 Generic methods (from likelihood.model) return closures:
 - `loglik(model)` -> `function(df, par)`
-- `score(model)` -> `function(df, par)`
+- `score(model)`, `hess_loglik(model)` -> `function(df, par)`, inherited from
+  likelihood.model (numerical, with steps that suit the size of each parameter)
 - `fit(model)` -> `function(df, par0, ...)`
 - `rdata(model)` -> `function(theta, n, ...)`
 
@@ -74,10 +75,17 @@ Ordered from least to most informative:
   the inspection interval of every component
 - Scheme 2: all component lifetimes (`comp_times` attribute of simulated data)
 
+### Solver: `R/utils.R`
+`solve_mle()` searches over z in `par = init * exp(z)`, so fits do not depend on
+the unit of time. It keeps the highest start that passed the convergence checks
+of compositional.mle, and sets `converged = FALSE` when a parameter no longer
+matters at the estimate. The Weibull likelihood of a parallel system with exact
+lifetimes has no upper limit (one shape grows without bound with its scale at the
+smallest lifetime), so never pick a start by its log-likelihood alone.
+
 ### Estimation methods
 - **Exponential** (`R/exp_kofn.R`): IE expansion for parallel, general
-  critical-state enumeration for arbitrary k. Direct MLE via L-BFGS-B
-  with Nelder-Mead fallback.
+  critical-state enumeration for arbitrary k. Direct MLE via `solve_mle()`.
 - **Weibull** (`R/wei_kofn.R`): EM algorithm for exact lifetimes only (E-step via incomplete
   gamma, M-step via profile optimization) or direct MLE. Truncated
   moments in `R/truncated_moments.R`.
@@ -107,7 +115,7 @@ flexhaz. Family-specific S3 subclasses (`"dfr_exponential"`,
 `parse_params()`, `n_par_kofn()`, and the internal topology helpers.
 Adding a new supported family requires:
 1. One entry in `kofn_subclass()` mapping the dfr subclass to a kofn subclass
-2. S3 methods for loglik, score, hess_loglik, fit, rdata on the new kofn subclass
+2. S3 methods for loglik, fit, rdata on the new kofn subclass
 
 ## Key Mathematical Context
 
