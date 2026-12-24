@@ -444,12 +444,12 @@ test_that("Weibull f_sys reduces to exponential for shape=1", {
   skip_on_cran()
   rates <- c(0.5, 0.3, 0.2)
   # Weibull with shape=1 is exponential with scale=1/rate
-  shapes <- c(1, 1, 1)
-  scales <- 1 / rates
+  par <- as.numeric(rbind(1, 1 / rates))
+  ll <- loglik(kofn(k = 3, m = 3, component = dfr_weibull()))
 
   for (t in c(0.5, 1.0, 2.0, 5.0)) {
     # Weibull system density
-    f_wei <- kofn:::weibull_f_sys(t, shapes, scales)
+    f_wei <- exp(ll(data.frame(t = t, omega = "exact"), par))
 
     # Exponential system density via IE
     f_exp <- sum(vapply(seq_along(rates),

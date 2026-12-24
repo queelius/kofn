@@ -37,12 +37,9 @@ component family.}
 \value{
 A list with components:
 \describe{
-\item{\code{scheme0_det}}{Numeric vector of Scheme 0 information
-determinants (length \code{n_rep}).}
-\item{\code{scheme1_det}}{Numeric vector of Scheme 1 information
-determinants.}
-\item{\code{scheme2_det}}{Numeric vector of Scheme 2 (complete data)
-information determinants.}
+\item{\code{scheme0_det}, \code{scheme1_det}, \code{scheme2_det}}{Numeric
+vectors of information determinants (length \code{n_rep}). Schemes 0 and
+2 use expected information, which does not vary between replicates.}
 \item{\code{median_det}}{Named numeric vector of median determinants
 across schemes.}
 \item{\code{efficiency_01}}{Ratio of median Scheme 0 to Scheme 1
@@ -56,29 +53,31 @@ counts per scheme.}
 }
 }
 \description{
-For a given parameter configuration, computes the observed Fisher
-information under Scheme 0 (system only), Scheme 1 (periodic inspection),
-and Scheme 2 (complete component data) via simulation.
+For a parallel system with the given parameters, computes the Fisher
+information under Scheme 0 (exact system lifetime only), Scheme 1 (periodic
+inspection), and Scheme 2 (complete component data).
 }
 \details{
-The determinant of the observed information matrix is used as a scalar
+The determinant of the information matrix is used as a scalar
 summary. Efficiency ratios indicate relative information content:
 a ratio less than 1 means the denominator scheme carries more information.
 
-For Scheme 2 (complete data), the Fisher information is computed
-analytically:
+For Scheme 0, the expected information is computed by numerical integration.
+Its determinant is 0 when some components have the same parameters, because
+the system lifetime then does not tell a small change in one of them from the
+same change in another.
+
+For Scheme 1, the observed information at the true parameter values is
+computed from simulated data via \code{numDeriv::hessian}. The few replicates
+whose matrix is not positive definite are dropped. If \code{n_valid} is well
+below \code{n_rep}, the median overstates the information of Scheme 1.
+
+For Scheme 2 (complete data), the expected information is known in closed form:
 \itemize{
 \item Exponential: \eqn{I_{jj} = n / \lambda_j^2} (diagonal).
 \item Weibull: Block-diagonal with per-component 2x2 Fisher information
 matrices using the standard Weibull FIM formulas.
 }
-
-For Schemes 0 and 1, the observed information is computed numerically
-via \code{numDeriv::hessian} of the negative log-likelihood evaluated
-at the true parameter values. Replicates whose matrix is not positive
-definite are dropped. When \code{n_valid} is well below \code{n_rep},
-as is common for Scheme 0, the median overstates that scheme's
-information.
 }
 \examples{
 \donttest{

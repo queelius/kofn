@@ -82,10 +82,12 @@ observe_periodic <- function(delta, tau = Inf) {
       return(list(t = tau, omega = "right", t_upper = NA_real_))
     }
     lower <- floor(t_true / delta) * delta
-    # A failure exactly at tau belongs to the interval that ends there
-    if (lower >= tau) lower <- lower - delta
-    upper <- min(lower + delta, tau)
-    list(t = lower, omega = "interval", t_upper = upper)
+    # A failure exactly at tau belongs to the interval that ends there. The grid
+    # point meant to equal tau can miss it by a rounding error.
+    if (tau - lower < 1e-8 * delta) {
+      return(list(t = lower - delta, omega = "interval", t_upper = tau))
+    }
+    list(t = lower, omega = "interval", t_upper = min(lower + delta, tau))
   }
 }
 
@@ -154,7 +156,7 @@ observe_interval_censor <- function(a, b) {
 #' Exact observation scheme (no censoring)
 #'
 #' Creates an observation functor that records the exact failure time
-#' with no censoring. This is the trivial case — included for
+#' with no censoring. This is the trivial case, included for
 #' completeness and for explicit use in Fisher information comparisons.
 #'
 #' @return Observation functor: \code{function(t_true)} returning a list

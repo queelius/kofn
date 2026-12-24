@@ -515,6 +515,9 @@ test_that("observe_periodic works", {
   expect_equal(c(off_grid$t, off_grid$t_upper), c(20, 25))
   at_end <- observe_periodic(delta = 10, tau = 100)(100)
   expect_equal(c(at_end$t, at_end$t_upper), c(90, 100))
+  # 3 * 0.3 is slightly less than 0.9
+  decimal <- observe_periodic(delta = 0.3, tau = 0.9)(0.9)
+  expect_equal(c(decimal$t, decimal$t_upper), c(0.6, 0.9))
 })
 
 
@@ -569,6 +572,11 @@ test_that("compare_fisher_info runs for Weibull family", {
 
   expect_true(is.list(res))
   expect_equal(length(res$scheme0_det), 3)
+
+  # Determinants of the expected information, by integrating the products of the
+  # scores with stats::integrate(). Averaging only the samples with a positive
+  # definite observed information gave a ratio 40 times larger.
+  expect_equal(res$efficiency_02, 9.407e-6, tolerance = 1e-3)
 })
 
 
@@ -636,14 +644,40 @@ test_that("interval-censored rows without an upper-bound column error informativ
   expect_error(ll_gen(df_bad, c(1, 0.5, 0.3)), "interval")
 })
 
-test_that("solve_mle reports the right standard error from its fallback solver", {
+test_that("solve_mle reports standard errors on the scale of the parameters", {
   x <- qexp(ppoints(100), 0.5)
   rate <- 1 / mean(x)
-  # An infinite value away from the optimum stops L-BFGS-B, so solve_mle falls
-  # back to Nelder-Mead on the log scale.
+  # solve_mle searches over log(rate). Its covariance has to be converted back,
+  # like its estimate. The infinite value away from the maximum makes it harder.
   neg_ll <- function(r) if (r < 0.4) Inf else -sum(dexp(x, r, log = TRUE))
   fit <- suppressWarnings(solve_mle(neg_ll, par0 = 3, n_par = 1, n_starts = 1L))
 
   expect_equal(as.numeric(coef(fit)), rate, tolerance = 1e-3)
   expect_equal(as.numeric(sqrt(vcov(fit))), rate / 10, tolerance = 1e-2)
+})
+
+test_that("default Weibull fits reach the maximum in any unit of time", {
+  model <- kofn(k = 2, m = 2, component = dfr_weibull())
+  truth <- c(1.5, 2, 2, 3)
+  set.seed(2)
+  df <- rdata(model)(truth, n = 50)
+  best <- fit(model)(df, par0 = truth, n_starts = 1L)
+
+  for (unit in c(1, 3600, 1e6)) {
+    result <- fit(model)(transform(df, t = t * unit), n_starts = 1L)
+    expect_true(result$converged)
+    expect_equal(as.numeric(logLik(result)) + 50 * log(unit),
+                 as.numeric(logLik(best)), tolerance = 1e-4)
+    expect_equal(result$scales / unit, best$scales, tolerance = 0.01)
+  }
+})
+
+test_that("a search that ends where a component no longer matters has not converged", {
+  # Component 1 fails almost at once, so its parameters have no effect
+  model <- kofn(k = 2, m = 2, component = dfr_weibull())
+  set.seed(2)
+  df <- rdata(model)(c(1.5, 2, 2, 3), n = 50)
+  expect_warning(
+    result <- fit(model)(df, par0 = c(1, 1e-10, 2.5, 3.2), n_starts = 1L))
+  expect_false(result$converged)
 })

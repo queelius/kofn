@@ -199,7 +199,7 @@ scheme1_likelihood <- function(t, lower, upper, k, shapes, scales) {
   for (j in seq_len(m)) {
     before <- prob(pmin(lower[, j], t), pmin(upper[, j], t), j)
     after <- prob(pmax(lower[, j], t), pmax(upper[, j], t), j)
-    at <- covers[, j] * stats::dweibull(t, shapes[j], scales[j])
+    at <- covers[, j] * exp(weibull_log_density(t, shapes[j], scales[j]))
     at_t <- at_t * after + one_more(at_t) * before + not_yet * at
     not_yet <- not_yet * after + one_more(not_yet) * before
   }
@@ -214,17 +214,16 @@ scheme1_likelihood <- function(t, lower, upper, k, shapes, scales) {
 #' Fit k-out-of-n system MLE under Scheme 1 (periodic inspection)
 #'
 #' Returns a closure that fits the model to Scheme 1 data using multi-start
-#' optimization with L-BFGS-B and Nelder-Mead fallback.
+#' optimization.
 #'
 #' @param model A \code{kofn} model object (exponential or Weibull).
 #' @param ... Additional arguments (currently unused).
 #' @return A function \code{function(df, par0 = NULL, n_starts = 5L)} that
-#'   returns a \code{fisher_mle} object (from the likelihood.model package).
+#'   returns a fitted model (class \code{mle_fit}, from \pkg{algebraic.mle}).
 #'
 #' @details
-#' The solver uses L-BFGS-B as the primary optimization method with
-#' positivity constraints, falling back to Nelder-Mead on the log-parameter
-#' scale if L-BFGS-B fails to converge.
+#' The solver is \code{\link{solve_mle}}, which describes what \code{converged}
+#' means.
 #'
 #' Standard errors are computed from the numerical Hessian at the MLE.
 #'
@@ -246,28 +245,19 @@ fit_scheme1 <- function(model, ...) {
   n_par <- n_par_kofn(m, component)
 
   function(df, par0 = NULL, n_starts = 5L) {
-    # Default initialization
-    if (is.null(par0)) {
-      mean_t <- mean(df[[lt]])
-      H_m <- sum(1 / seq_len(m))
-      if (inherits(component, "dfr_exponential")) {
-        lam0 <- H_m / max(mean_t, 0.01)
-        par0 <- lam0 * seq(0.5, 1.5, length.out = m)
-      } else {
-        scale0 <- max(mean_t, 0.01) / H_m
-        par0 <- as.numeric(rbind(
-          rep(1.0, m),
-          scale0 * seq(0.5, 1.5, length.out = m)
-        ))
-      }
-    }
-    stopifnot(length(par0) == n_par)
-
     neg_ll <- function(p) {
       val <- -ll_closure(df, p)
       if (!is.finite(val)) return(.Machine$double.xmax / 2)
       val
     }
+    if (is.null(par0)) {
+      par0 <- if (inherits(component, "dfr_exponential")) {
+        spread_out(equal_rate(model$k, m, typical_time(df[[lt]])), m)
+      } else {
+        weibull_start(neg_ll, m, df[[lt]])
+      }
+    }
+    stopifnot(length(par0) == n_par)
 
     solve_mle(neg_ll, par0, n_par = n_par, n_starts = n_starts,
               nobs = nrow(df))

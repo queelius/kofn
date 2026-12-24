@@ -377,17 +377,14 @@ test_that("fisher_mle result supports base R stats generics", {
 # Degenerate convergence guard
 # ===========================================================================
 
-test_that("solve_mle returns degenerate loglikelihood for infeasible problem", {
+test_that("solve_mle stops when the likelihood is zero at every start", {
   skip_on_cran()
-  # Create a neg_ll that always returns the penalty value
+  # A neg_ll that always returns the penalty value
   bad_neg_ll <- function(par) .Machine$double.xmax / 2
 
-  result <- suppressWarnings(
-    kofn:::solve_mle(bad_neg_ll, par0 = c(1, 1), n_par = 2L,
-                     n_starts = 2L, nobs = 10L)
+  expect_error(
+    solve_mle(bad_neg_ll, par0 = c(1, 1), n_par = 2L, n_starts = 2L, nobs = 10L)
   )
-  # Log-likelihood should be at the penalty floor (degenerate)
-  expect_true(result$loglike < -1e300)
 })
 
 
@@ -420,15 +417,18 @@ test_that("mixed observation scheme data generates valid observations", {
 # Weibull system density: edge cases
 # ===========================================================================
 
-test_that("weibull_f_sys is non-negative and integrates to ~1", {
+# exp(log-likelihood) of one system lifetime: a density or a survival probability
+weibull_lik <- function(t, omega) {
+  ll <- loglik(kofn(k = 2, m = 2, component = dfr_weibull()))
+  exp(ll(data.frame(t = t, omega = omega), c(1.5, 2.0, 2.0, 3.0)))
+}
+
+test_that("the Weibull parallel density is non-negative and integrates to ~1", {
   skip_on_cran()
-  shapes <- c(1.5, 2.0)
-  scales <- c(2.0, 3.0)
 
   # Density should be non-negative
   t_grid <- seq(0.01, 15, length.out = 200)
-  f_vals <- vapply(t_grid, function(t) kofn:::weibull_f_sys(t, shapes, scales),
-                   numeric(1))
+  f_vals <- vapply(t_grid, weibull_lik, numeric(1), omega = "exact")
   expect_true(all(f_vals >= 0))
 
   # Trapezoidal integration should approximate 1
@@ -437,14 +437,10 @@ test_that("weibull_f_sys is non-negative and integrates to ~1", {
   expect_equal(integral, 1.0, tolerance = 0.05)
 })
 
-test_that("weibull_S_sys is monotone decreasing", {
+test_that("the Weibull parallel survival function is monotone decreasing", {
   skip_on_cran()
-  shapes <- c(1.5, 2.0)
-  scales <- c(2.0, 3.0)
-
   t_grid <- seq(0.1, 10, by = 0.5)
-  s_vals <- vapply(t_grid, function(t) kofn:::weibull_S_sys(t, shapes, scales),
-                   numeric(1))
+  s_vals <- vapply(t_grid, weibull_lik, numeric(1), omega = "right")
 
   # Should be monotone decreasing
   expect_true(all(diff(s_vals) <= 0))

@@ -13,15 +13,15 @@
 }
 \value{
 A function \verb{function(df, par0 = NULL, n_starts = 5L)} returning
-a fisher_mle object (from likelihood.model).
+a fitted model (class \code{mle_fit}, from \pkg{algebraic.mle}).
 }
 \description{
 Returns a closure \verb{function(df, par0, n_starts)} that computes the
 maximum likelihood estimate of the component rate parameters.
 }
 \details{
-Uses multi-start optimization with L-BFGS-B as primary solver and
-Nelder-Mead on the log-scale as fallback. Standard errors are computed
+Uses multi-start optimization with \code{\link{solve_mle}}, which describes
+what \code{converged} means. Standard errors are computed
 from the observed Fisher information (negative Hessian) at the MLE.
 }
 \examples{

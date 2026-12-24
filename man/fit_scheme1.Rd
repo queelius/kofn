@@ -13,16 +13,15 @@ fit_scheme1(model, ...)
 }
 \value{
 A function \code{function(df, par0 = NULL, n_starts = 5L)} that
-returns a \code{fisher_mle} object (from the likelihood.model package).
+returns a fitted model (class \code{mle_fit}, from \pkg{algebraic.mle}).
 }
 \description{
 Returns a closure that fits the model to Scheme 1 data using multi-start
-optimization with L-BFGS-B and Nelder-Mead fallback.
+optimization.
 }
 \details{
-The solver uses L-BFGS-B as the primary optimization method with
-positivity constraints, falling back to Nelder-Mead on the log-parameter
-scale if L-BFGS-B fails to converge.
+The solver is \code{\link{solve_mle}}, which describes what \code{converged}
+means.
 
 Standard errors are computed from the numerical Hessian at the MLE.
 }

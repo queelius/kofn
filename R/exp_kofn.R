@@ -166,83 +166,6 @@ loglik.exp_kofn <- function(model, ...) {
 
 
 # ---------------------------------------------------------------------------
-# score.exp_kofn
-# ---------------------------------------------------------------------------
-
-#' Score function for exponential k-out-of-n model
-#'
-#' Returns a closure `function(df, par)` that computes the gradient of
-#' the log-likelihood with respect to the rate parameters.
-#'
-#' Uses numerical differentiation via [numDeriv::grad()] applied to the
-#' log-likelihood closure.
-#'
-#' @param model An `exp_kofn` object created by [kofn()].
-#' @param ... Additional arguments (ignored).
-#' @return A function `function(df, par)` returning a numeric vector of
-#'   length `m` (the score vector).
-#'
-#' @examples
-#' model <- kofn(k = 2, m = 2, component = dfr_exponential())
-#' sc <- score(model)
-#' set.seed(1)
-#' df <- rdata(model)(c(1, 2), n = 30)
-#' sc(df, c(1, 2))  # gradient at true parameters
-#'
-#' @method score exp_kofn
-#' @export
-score.exp_kofn <- function(model, ...) {
-  ll_fn <- loglik(model)
-
-  function(df, par) {
-    numDeriv::grad(
-      func = function(p) ll_fn(df, p),
-      x = par,
-      method = "Richardson"
-    )
-  }
-}
-
-
-# ---------------------------------------------------------------------------
-# hess_loglik.exp_kofn
-# ---------------------------------------------------------------------------
-
-#' Hessian of the log-likelihood for exponential k-out-of-n model
-#'
-#' Returns a closure `function(df, par)` that computes the Hessian matrix
-#' of the log-likelihood with respect to the rate parameters.
-#'
-#' Uses numerical differentiation via [numDeriv::hessian()] applied to the
-#' log-likelihood closure.
-#'
-#' @param model An `exp_kofn` object created by [kofn()].
-#' @param ... Additional arguments (ignored).
-#' @return A function `function(df, par)` returning an `m x m` Hessian matrix.
-#'
-#' @examples
-#' model <- kofn(k = 2, m = 2, component = dfr_exponential())
-#' H <- hess_loglik(model)
-#' set.seed(1)
-#' df <- rdata(model)(c(1, 2), n = 30)
-#' H(df, c(1, 2))  # 2x2 Hessian matrix
-#'
-#' @method hess_loglik exp_kofn
-#' @export
-hess_loglik.exp_kofn <- function(model, ...) {
-  ll_fn <- loglik(model)
-
-  function(df, par) {
-    numDeriv::hessian(
-      func = function(p) ll_fn(df, p),
-      x = par,
-      method = "Richardson"
-    )
-  }
-}
-
-
-# ---------------------------------------------------------------------------
 # fit.exp_kofn
 # ---------------------------------------------------------------------------
 
@@ -251,14 +174,14 @@ hess_loglik.exp_kofn <- function(model, ...) {
 #' Returns a closure `function(df, par0, n_starts)` that computes the
 #' maximum likelihood estimate of the component rate parameters.
 #'
-#' Uses multi-start optimization with L-BFGS-B as primary solver and
-#' Nelder-Mead on the log-scale as fallback. Standard errors are computed
+#' Uses multi-start optimization with \code{\link{solve_mle}}, which describes
+#' what \code{converged} means. Standard errors are computed
 #' from the observed Fisher information (negative Hessian) at the MLE.
 #'
 #' @param object An `exp_kofn` object created by [kofn()].
 #' @param ... Additional arguments (ignored).
 #' @return A function `function(df, par0 = NULL, n_starts = 5L)` returning
-#'   a fisher_mle object (from likelihood.model).
+#'   a fitted model (class `mle_fit`, from \pkg{algebraic.mle}).
 #'
 #' @examples
 #' \donttest{
@@ -279,7 +202,7 @@ fit.exp_kofn <- function(object, ...) {
 
   function(df, par0 = NULL, n_starts = 5L) {
     if (is.null(par0)) {
-      par0 <- default_init_exp(df, m, lt, om, object$lifetime_upper)
+      par0 <- default_init_exp(df, object$k, m, lt, om, object$lifetime_upper)
     }
     if (length(par0) != m) {
       stop(sprintf("Initial parameter vector has length %d but model has %d components",
@@ -428,18 +351,19 @@ assumptions.exp_kofn <- function(model, ...) {
 
 #' Compute default initial values for exponential rates
 #'
-#' Uses the method-of-moments estimator based on the harmonic number
-#' relationship for i.i.d. parallel exponentials: E[T] = H_m / lambda.
-#' Returns a spread of initial values to break permutation symmetry.
+#' Matches the mean system lifetime of \code{m} equal components, see
+#' \code{equal_rate()}. Returns a spread of initial values to break permutation
+#' symmetry.
 #'
 #' @param df Data frame with lifetime observations.
+#' @param k Number of component failures that make the system fail.
 #' @param m Number of components.
 #' @param lifetime Column name for lifetime.
 #' @param omega Column name for observation type.
 #' @param lifetime_upper Column name for interval upper bound.
 #' @return Numeric vector of length `m` with initial rate estimates.
 #' @keywords internal
-default_init_exp <- function(df, m, lifetime, omega, lifetime_upper) {
+default_init_exp <- function(df, k, m, lifetime, omega, lifetime_upper) {
   t_obs      <- df[[lifetime]]
   omega_vals <- as.character(df[[omega]])
 
@@ -452,15 +376,17 @@ default_init_exp <- function(df, m, lifetime, omega, lifetime_upper) {
     }
   }
 
-  # For parallel exponential with equal rates lambda:
-  #   E[T_sys] = H_m / lambda, where H_m = sum(1/k, k=1..m)
-  # So lambda ~ H_m / mean(T_sys).
   usable <- omega_vals != "right"
-  mean_t <- if (sum(usable) > 0) mean(t_mid[usable]) else mean(t_mid)
-  mean_t <- max(mean_t, 0.01)  # guard against degenerate data
-  H_m  <- sum(1 / seq_len(m))
-  lam0 <- H_m / mean_t
+  mean_t <- typical_time(if (any(usable)) t_mid[usable] else t_mid)
+  spread_out(equal_rate(k, m, mean_t), m)
+}
 
-  # Spread around the moment estimate to break permutation symmetry.
-  lam0 * seq(0.5, 1.5, length.out = m)
+# Rate of m equal exponential components whose k-th failure has mean `mean_t`.
+# The mean waiting time from failure i - 1 to failure i is 1 / ((m - i + 1) rate).
+equal_rate <- function(k, m, mean_t) sum(1 / seq(m - k + 1, m)) / mean_t
+
+# Equal components are a stationary point of the likelihood of system lifetimes,
+# so a search has to start next to it
+spread_out <- function(x, m) {
+  x * if (m > 1L) seq(0.5, 1.5, length.out = m) else 1
 }

@@ -7,28 +7,43 @@
 solve_mle(neg_ll, par0, n_par, n_starts = 5L, nobs = NULL)
 }
 \arguments{
-\item{neg_ll}{Function of \code{par} only: guarded negative
-log-likelihood (returns \code{.Machine$double.xmax / 2} on failure).}
+\item{neg_ll}{Function of \code{par} only: negative log-likelihood. A value
+that is not finite, or at least \code{.Machine$double.xmax / 2}, means that
+the likelihood is zero there.}
 
 \item{par0}{Numeric vector of initial parameter values.}
 
 \item{n_par}{Integer number of parameters.}
 
-\item{n_starts}{Integer number of random restarts (default 5).}
+\item{n_starts}{Integer number of starts (default 5).}
 
 \item{nobs}{Integer number of observations.}
 }
 \value{
 An \code{mle_numerical} result object (from algebraic.mle)
-with \code{coef()}, \code{vcov()}, \code{logLik()}, etc. Returns
-\code{NULL} if all starts fail.
+with \code{coef()}, \code{vcov()}, \code{logLik()}, etc.
 }
 \description{
-Multi-start optimization via \pkg{compositional.mle}: L-BFGS-B
-with positivity constraints as the primary solver, Nelder-Mead on
-the log-parameter scale as fallback. Runs from \code{n_starts}
-random perturbations of \code{par0} and returns the best result.
+Multi-start optimization via \pkg{compositional.mle}: BFGS, and Nelder-Mead
+if BFGS does not reach a maximum. Both search over the logarithms of the
+parameters, so the result does not depend on the units of the data. Runs from
+\code{par0} and from \code{n_starts - 1} random perturbations of it.
 }
+\section{Convergence}{
+
+The result is the highest maximum that any start reached and that passed the
+checks in \code{\link[compositional.mle]{is_converged}}. If no start passed,
+it is the point with the highest log-likelihood, and \code{converged} is
+\code{FALSE}.
+
+\code{converged} is also \code{FALSE}, with a warning, if the search ended
+where some parameter no longer matters: the log-likelihood changes by less
+than 0.005 when that parameter is made 2.7 times larger, or smaller. This
+happens when the likelihood keeps rising, or stays level, as a component fails
+ever earlier or ever later. The parameters of that component then have no
+estimate. Other starting values may lead to a proper maximum.
+}
+
 \examples{
 # Fit a simple exponential rate from positive data
 x <- rexp(100, rate = 0.5)

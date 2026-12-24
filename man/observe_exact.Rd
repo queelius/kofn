@@ -13,7 +13,7 @@ with \code{t} (exact time), \code{omega} (\code{"exact"}), and
 }
 \description{
 Creates an observation functor that records the exact failure time
-with no censoring. This is the trivial case — included for
+with no censoring. This is the trivial case, included for
 completeness and for explicit use in Fisher information comparisons.
 }
 \examples{
