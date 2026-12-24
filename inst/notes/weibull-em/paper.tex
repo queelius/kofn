@@ -72,12 +72,10 @@ $k^* = 1$; under mixed shapes, $k^* = 2$.  Series systems
 exceeding 360 under mixed shapes.  We develop and implement an EM
 algorithm whose E-step computes truncated Weibull moments via
 incomplete gamma functions and whose M-step uses profile
-optimization over component shapes; the EM achieves substantially
-higher convergence rates than direct MLE, particularly for DFR
-components.  We derive the periodic inspection (Scheme~1) likelihood
+optimization over component shapes.  We derive the periodic inspection (Scheme~1) likelihood
 and demonstrate empirically that it resolves the shape--scale
-ambiguity inherent in system-level observation: shape RMSE drops by
-an order of magnitude, with the largest gains for deeply-censored
+ambiguity inherent in system-level observation: the typical shape error of the
+fast component drops by an order of magnitude, with the largest gains for deeply-censored
 fast components.  Monte Carlo experiments with two- to
 five-component systems across shape scenarios spanning DFR through
 IFR quantify the severity of the exponential-to-Weibull transition
@@ -213,15 +211,14 @@ We make the following contributions:
   M-step uses profile optimization over each component's shape
   parameter with closed-form scale update.  Empirically, the EM
   achieves near-perfect convergence across all shape
-  configurations tested, substantially outperforming the direct MLE
-  for DFR and mixed-shape scenarios.
+  configurations tested.
 
 \item \textbf{Periodic inspection likelihood and validation}
   (\Cref{sec:scheme1,sec:scheme1-results}).
   We derive the likelihood for Scheme~1 (periodic inspection) and
   validate it empirically.  Scheme~1 resolves the shape--scale
-  ambiguity inherent in system-level observation: shape RMSE drops
-  by an order of magnitude relative to Scheme~0, with the largest
+  ambiguity inherent in system-level observation: the typical shape error of the
+  fast component drops by an order of magnitude relative to Scheme~0, with the largest
   gains for deeply-censored fast components.  Even coarse
   inspection intervals provide substantial improvement.
 \end{enumerate}
@@ -1178,49 +1175,38 @@ failure time:
 
 \subsection{Scheme~1 likelihood}
 
-The Scheme~1 likelihood for one system observation combines the
-exact system failure time with the interval-censored component data.
-Let $\mathcal{L}_j$ denote the set of components for which we have
-interval-censored data $T_j \in (\underline{t}_{ij},
-\bar{t}_{ij}]$, $\mathcal{E}_j$ the component (if any) known to
-have failed at $T_i$, and $\mathcal{R}_j$ the components
-right-censored at $T_i$.
-
-The likelihood contribution of system $i$ is:
+% Corrected in December 2026 (kofn 0.5.0). The earlier version multiplied the
+% system density by an interval probability for every component, which counts
+% the last failure twice. To see it:
+%   git show 8aabb66:inst/notes/weibull-em/paper.tex
+Each system contributes the joint probability of its failure time and of all
+the inspection intervals.  In a parallel system one component fails at
+$T_i$, the system failure time, and every other component fails inside its own
+interval and before $T_i$.  The likelihood contribution of system $i$ is
 \begin{equation}\label{eq:scheme1-lik}
-  L_i(\btheta) = f_T(T_i; \btheta)
-  \cdot \prod_{j \in \mathcal{L}_j}
-    \frac{F_j(\bar{t}_{ij}) - F_j(\underline{t}_{ij})}
-         {\tilde{F}_j(T_i)}
-  \cdot \prod_{j \in \mathcal{R}_j}
-    \frac{S_j(T_i)}{\tilde{S}_j(T_i)},
+  L_i(\btheta) = \sum_{j \,:\, \underline{t}_{ij} < T_i \le \bar{t}_{ij}}
+    f_j(T_i)
+    \prod_{l \neq j}
+    \bigl[ F_l(\bar{t}_{il}) - F_l(\underline{t}_{il}) \bigr],
 \end{equation}
-where $\tilde{F}_j$ and $\tilde{S}_j$ are the appropriate
-normalizing functions that account for the conditioning on the
-system failure time.
+where $\bar{t}_{il} \le T_i$ as above.  The sum runs over the components that
+could have failed last, those whose interval ends at $T_i$.  For a general
+$k$-out-of-$n$ system the likelihood adds up every assignment of the components
+that the intervals allow: one fails at $T_i$, exactly $n - k$ others fail before
+it, and the remaining $k - 1$ outlive the system.
 
-In practice, the joint likelihood is most cleanly expressed by
-treating the complete observation as:
+The system failure time is itself one of the component failure times.
+Multiplying the system density $f_T(T_i)$ by an interval probability for every
+component would therefore count that failure twice.  It would still give
+consistent estimates, but standard errors that are too small.
+
+The log-likelihood is
 \begin{equation}\label{eq:scheme1-loglik}
-  \ell_1(\btheta) = \sum_{i=1}^n \Bigl[
-    \ln f_T(T_i; \btheta)
-    + \sum_{j=1}^m \ln P(D_{ij} \mid T_i, \btheta)
-  \Bigr],
-\end{equation}
-where $D_{ij}$ denotes the inspection data for component $j$ in
-system $i$, and $P(D_{ij} \mid T_i, \btheta)$ is:
-\begin{equation}\label{eq:scheme1-component}
-  P(D_{ij} \mid T_i, \btheta) = \begin{cases}
-    \dfrac{F_j(\bar{t}_{ij}) - F_j(\underline{t}_{ij})}
-          {F_j(T_i)}
-    & \text{if } T_j \leq T_i \text{ (interval-censored)}, \\[12pt]
-    \dfrac{S_j(T_i)}{S_j(T_i)} = 1
-    & \text{if } T_j > T_i \text{ (right-censored)}.
-  \end{cases}
+  \ell_1(\btheta) = \sum_{i=1}^n \ln L_i(\btheta).
 \end{equation}
 
-The key observation is that the second term
-in~\eqref{eq:scheme1-loglik} provides \emph{component-level}
+The key observation is that the interval probabilities
+in~\eqref{eq:scheme1-lik} provide \emph{component-level}
 information that is entirely absent under Scheme~0.  For Weibull
 components, the interval $(\underline{t}_{ij}, \bar{t}_{ij}]$
 constrains both $\alpha_j$ and $\beta_j$: the probability of
@@ -1273,6 +1259,16 @@ lifetime observations and $R = 200$ Monte Carlo replications
 (unless noted otherwise), with the EM initialized by multiple
 random starts ($n_{\text{starts}} = 3$) and the direct MLE using
 L-BFGS-B with Nelder--Mead fallback ($n_{\text{starts}} = 5$).
+
+\paragraph{Do not use the direct MLE numbers in this section (note added in
+December 2026).}
+They describe an old solver, not the method.  EM and direct MLE maximize the
+same likelihood, and the solver of kofn~0.5.0 reaches the same maxima as EM.
+The smaller RMSE of the EM comes mostly from its upper bound of 15 on the
+shapes.  The likelihood has no upper limit: it grows without bound as one shape
+grows while its scale stays at the smallest observed lifetime.  The stored
+results behind \Cref{tab:shape-effect} also have $n = 200$ and $R = 50$, not
+the $n = 300$ and $R = 200$ stated.
 
 \subsection{Shape effect on estimation difficulty}
 \label{sec:em-shape-effect}
@@ -1419,59 +1415,60 @@ periodic inspection (Scheme~1) resolves this difficulty.
 \subsection{Scheme~0 vs Scheme~1 comparison}
 \label{sec:scheme1-comparison}
 
-We compare Scheme~0 (EM, system-level only) with Scheme~1
-(MLE using system failure time plus interval-censored component
-data) for a two-component Weibull system with
+We compare Scheme~0 (system-level only) with Scheme~1 (system failure time and
+component inspection intervals) for a two-component Weibull system with
 $\balpha = (1.5, 2.0)$ and $\bbeta = (2.0, 3.0)$, using
-$n = 300$ observations and $R = 200$ replications.  The
+$n = 300$ observations and $R = 200$ replications.  Both use the direct MLE
+with five starts, on the same component lifetimes.  The
 inspection interval $\delta$ is varied across
-$\{0.1, 0.5, 1.0, 2.0\}$.
+$\{0.1, 0.5, 1.0, 2.0\}$.  All numbers in this section were recomputed in
+December 2026 with kofn~0.5.0 and the likelihood~\eqref{eq:scheme1-lik}, by
+\texttt{inst/experiments/rerun\_inspection.R}.
 
 \begin{table}[t]
 \centering
 \caption{%
-  Scheme~0 (EM) vs Scheme~1 (MLE with periodic inspection)
-  for a two-component Weibull parallel system
+  Scheme~0 vs Scheme~1 for a two-component Weibull parallel system
   ($\balpha = (1.5, 2.0)$, $\bbeta = (2.0, 3.0)$,
-  $n = 300$, $R = 200$).  Scheme~1 reduces shape RMSE
-  by 12--21$\times$ for the fast component (Comp.~1)
-  while improving the slow component (Comp.~2) by 3$\times$.
-  Scheme~0 convergence: 94\%; all Scheme~1 configurations: 100\%.
+  $n = 300$, $R = 200$).  Median absolute error of each parameter.  Scheme~0
+  has no useful RMSE, because a few fits with a very large shape decide it.
+  Scheme~0 convergence: 98.5\%; all Scheme~1 configurations: 100\%.
+  Under Scheme~0 the component with the smaller estimated scale counts as
+  Component~1.
 }
 \label{tab:scheme-comparison}
 \small
 \begin{tabular}{l rrrr}
 \toprule
-& \multicolumn{2}{c}{Shape RMSE} & \multicolumn{2}{c}{Scale RMSE} \\
+& \multicolumn{2}{c}{Shape} & \multicolumn{2}{c}{Scale} \\
 \cmidrule(lr){2-3} \cmidrule(lr){4-5}
 Method & Comp.\ 1 & Comp.\ 2 & Comp.\ 1 & Comp.\ 2 \\
 \midrule
-Scheme~0 (EM)              & 2.042 & 0.347 & 0.791 & 0.337 \\
-Scheme~1 ($\delta = 0.1$)  & 0.097 & 0.107 & 0.099 & 0.103 \\
-Scheme~1 ($\delta = 0.5$)  & 0.080 & 0.111 & 0.103 & 0.102 \\
-Scheme~1 ($\delta = 1.0$)  & 0.095 & 0.125 & 0.120 & 0.116 \\
-Scheme~1 ($\delta = 2.0$)  & 0.166 & 0.109 & 0.110 & 0.097 \\
+Scheme~0                   & 0.497 & 0.282 & 0.721 & 0.312 \\
+Scheme~1 ($\delta = 0.1$)  & 0.046 & 0.061 & 0.047 & 0.059 \\
+Scheme~1 ($\delta = 0.5$)  & 0.052 & 0.061 & 0.051 & 0.061 \\
+Scheme~1 ($\delta = 1.0$)  & 0.050 & 0.057 & 0.054 & 0.059 \\
+Scheme~1 ($\delta = 2.0$)  & 0.069 & 0.062 & 0.059 & 0.056 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \Cref{tab:scheme-comparison} confirms the central prediction:
-Scheme~1 provides massive improvement for the fast component
-(Component~1, $\beta_1 = 2$), whose shape RMSE drops from 2.04
-under Scheme~0 to 0.10 under Scheme~1 with $\delta = 0.1$---a
-21-fold improvement.  The slow component (Component~2,
-$\beta_2 = 3$) improves from 0.35 to 0.11, a more modest
-3-fold gain.  This asymmetry is exactly what the censoring
+Scheme~1 helps the fast component (Component~1, $\beta_1 = 2$) most.  The
+typical error of its shape drops from 0.50 under Scheme~0 to 0.05 under
+Scheme~1 with $\delta = 0.1$, an 11-fold improvement.  The slow component
+(Component~2, $\beta_2 = 3$) improves from 0.28 to 0.06, a 4.6-fold gain.
+This asymmetry is what the censoring
 framework predicts: the fast component is deeply left-censored
 under Scheme~0 (its CDF is near~1 at typical system failure
 times), so periodic inspection's interval constraints provide
-maximal new information.
+the most new information.
 
-Even coarse inspection ($\delta = 2.0$) reduces shape RMSE by
-a factor of~12 for the fast component.  Remarkably, performance
-is relatively insensitive to the inspection interval: $\delta$
-varying over a 20-fold range (0.1 to 2.0) produces shape RMSE
-between 0.08 and 0.17 for the fast component.  This robustness
+Even coarse inspection ($\delta = 2.0$) reduces the typical shape error of the
+fast component by a factor of~7.  Performance is relatively insensitive to the
+inspection interval: over a 20-fold range (0.1 to 2.0) the RMSE of the fast
+component's shape rises from 0.070 to 0.110 and the other RMSEs by at most a
+fifth.  This robustness
 is encouraging for practical deployment, where fine-grained
 inspection may be costly.
 
@@ -1488,15 +1485,9 @@ the interval constraint $T_j \in (\underline{t}_{ij},
 failure time, giving likelihood contributions that are sharply
 peaked in both shape and scale.
 
-The data confirm this: the fast component's shape RMSE drops from
-2.04 to $\sim$0.10 (a 95\% reduction), while its scale RMSE
-drops from 0.79 to $\sim$0.10 (an 87\% reduction).  The larger
-proportional gain for shape is because, under Scheme~0, the scale
-is partially identifiable from the system CDF (which constrains
-the marginal failure timing), but the shape---which governs how
-the hazard changes over time---is nearly invisible from a single
-system failure time.  Interval censoring at two time points
-immediately constrains the hazard trend.
+The data confirm this: with $\delta = 0.1$ the typical error of the fast
+component drops by 91\% for the shape (from 0.50 to 0.05) and by 93\% for the
+scale (from 0.72 to 0.05).
 
 
 % ===================================================================
@@ -1533,14 +1524,13 @@ mechanisms and two computational remedies:
 
 \item \textbf{EM resolves convergence}: the EM algorithm of
   \Cref{sec:em-algorithm}, with its monotone likelihood guarantee
-  and decomposition into $m$ independent sub-problems, achieves
-  near-perfect convergence across all shape configurations
-  tested (\Cref{sec:em-results}), substantially outperforming
-  direct MLE for challenging DFR and mixed-shape scenarios.
+  and decomposition into $m$ independent sub-problems, achieves near-perfect convergence across all shape configurations
+  tested (\Cref{sec:em-results}).  The comparison with direct MLE there is out
+  of date; see the note in that section.
 
 \item \textbf{Scheme~1 resolves information asymmetry}: periodic
   inspection provides interval-censored component data that reduces
-  shape RMSE by an order of magnitude
+  the typical shape error of the fast component by an order of magnitude
   (\Cref{sec:scheme1-results}), with the largest gains for the
   deeply-censored fast components that are nearly unestimable under
   Scheme~0.
@@ -1571,8 +1561,8 @@ be avoided entirely for Weibull estimation.
 Scheme~0 provides insufficient information for reliable Weibull
 parameter recovery, particularly for the shape parameters.  Our
 Scheme~1 simulation results confirm that periodic inspection at
-moderate intervals dramatically improves estimation: shape RMSE
-drops by an order of magnitude, and the deeply-censored fast
+moderate intervals dramatically improves estimation: the typical shape error
+of the fast component drops by an order of magnitude, and the deeply-censored fast
 components that are nearly unestimable under Scheme~0 become
 well-recovered.  The information gain is asymmetric---Scheme~1
 primarily benefits the components that are hardest to estimate
