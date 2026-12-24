@@ -22,10 +22,19 @@ with \code{t} (interval lower bound or \code{tau}),
 Creates an observation functor for periodic inspections at intervals
 of width \code{delta}. The failure time is known only to lie within
 the inspection interval containing it (interval-censored). Systems
-surviving past \code{tau} are right-censored.
+surviving past \code{tau} are right-censored. The study end \code{tau}
+counts as the last inspection, so when it is not a multiple of
+\code{delta} the final interval is shorter than the rest.
+}
+\details{
+This records the lifetime of the whole system. For inspections of each
+component, see \code{\link{rdata_scheme1}}.
 }
 \examples{
 obs <- observe_periodic(delta = 10, tau = 100)
 obs(25)   # interval: list(t = 20, omega = "interval", t_upper = 30)
 obs(150)  # right:    list(t = 100, omega = "right", t_upper = NA)
+
+# Study ends between inspections: the last interval stops at tau
+observe_periodic(delta = 10, tau = 25)(22)  # interval from 20 to 25
 }

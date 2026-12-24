@@ -503,6 +503,12 @@ test_that("observe_periodic works", {
   expect_equal(obs(5)$t, 4.0)
   expect_equal(obs(5)$t_upper, 6.0)
   expect_equal(obs(25)$omega, "right")
+
+  # The study end closes the last interval, on or off the inspection grid
+  off_grid <- observe_periodic(delta = 10, tau = 25)(22)
+  expect_equal(c(off_grid$t, off_grid$t_upper), c(20, 25))
+  at_end <- observe_periodic(delta = 10, tau = 100)(100)
+  expect_equal(c(at_end$t, at_end$t_upper), c(90, 100))
 })
 
 
