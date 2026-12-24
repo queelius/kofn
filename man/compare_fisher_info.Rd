@@ -75,7 +75,10 @@ matrices using the standard Weibull FIM formulas.
 
 For Schemes 0 and 1, the observed information is computed numerically
 via \code{numDeriv::hessian} of the negative log-likelihood evaluated
-at the true parameter values.
+at the true parameter values. Replicates whose matrix is not positive
+definite are dropped. When \code{n_valid} is well below \code{n_rep},
+as is common for Scheme 0, the median overstates that scheme's
+information.
 }
 \examples{
 \donttest{

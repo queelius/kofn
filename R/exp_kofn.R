@@ -22,6 +22,8 @@
 # Internal: log-likelihood contribution helpers using dist.structure
 # closures bound to a particular DGP. Returned closure is reused across
 # observations to avoid reconstructing the dist object per row.
+#' @importFrom stats density
+#' @noRd
 ll_via_dgp <- function(dgp, t_obs, omega_vals, t_upper, lt_up_avail) {
   surv_fn <- algebraic.dist::surv(dgp)
   cdf_fn  <- algebraic.dist::cdf(dgp)

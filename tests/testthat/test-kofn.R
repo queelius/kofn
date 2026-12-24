@@ -364,6 +364,52 @@ test_that("Scheme 1 loglik is finite at true params (Weibull)", {
 })
 
 
+test_that("Scheme 1 likelihood adds up to the system density", {
+  # Summed over every set of intervals that allows a system failure at t, the
+  # joint likelihood must be the density of the system lifetime alone.
+  total <- function(model, par, t, delta = 0.5, cells = 5L) {
+    lower <- seq(0, by = delta, length.out = cells)
+    upper <- c(lower[-1], Inf)
+    m <- ncomponents(model)
+    ll <- loglik_scheme1(model)
+    outcomes <- as.matrix(expand.grid(rep(list(seq_len(cells)), m)))
+    possible <- rowSums(outcomes < findInterval(t, lower)) < model$k &
+      rowSums(outcomes > findInterval(t, lower)) <= m - model$k
+    lik <- apply(outcomes[possible, ], 1, function(cell) {
+      df <- data.frame(t = t)
+      df[paste0("comp_lower_", seq_len(m))] <- as.list(lower[cell])
+      df[paste0("comp_upper_", seq_len(m))] <- as.list(upper[cell])
+      exp(ll(df, par))
+    })
+    sum(lik)
+  }
+  density_at <- function(model, par, t) {
+    exp(loglik(model)(data.frame(t = t, omega = "exact"), par))
+  }
+
+  cases <- list(
+    list(model = kofn(k = 2, m = 2, component = dfr_weibull()),
+         par = c(1.5, 1.0, 2.2, 1.4)),
+    list(model = kofn(k = 2, m = 3), par = c(1.0, 2.0, 0.7)),
+    list(model = kofn(k = 1, m = 3), par = c(1.0, 2.0, 0.7))
+  )
+  for (case in cases) {
+    expect_equal(total(case$model, case$par, t = 0.8),
+                 density_at(case$model, case$par, t = 0.8))
+  }
+})
+
+
+test_that("Scheme 1 accepts system times recorded on the inspection grid", {
+  # floor(1.7 / 0.1) * 0.1 is slightly above 1.7
+  df <- data.frame(t = 1.7,
+                   comp_lower_1 = floor(1.7 / 0.1) * 0.1, comp_upper_1 = 1.8,
+                   comp_lower_2 = 0.5, comp_upper_2 = 0.6)
+  ll <- loglik_scheme1(kofn(k = 2, m = 2))
+  expect_equal(ll(df, c(1, 2)), log(dexp(1.7) * (pexp(0.6, 2) - pexp(0.5, 2))))
+})
+
+
 test_that("fit_scheme1 converges for exponential parallel", {
   model <- kofn(k = 2, m = 2)
   s1gen <- rdata_scheme1(model)
@@ -454,6 +500,15 @@ test_that("compare_fisher_info runs and returns expected structure (exp)", {
   expect_true(all(names(res$median_det) == c("scheme0", "scheme1", "scheme2")))
   expect_true(all(is.finite(res$scheme2_det)))
   expect_true(all(res$scheme2_det > 0))
+})
+
+
+test_that("very frequent inspection carries the information of complete data", {
+  # For exponential components the complete-data information is not random, so
+  # the ratio must approach 1 from any simulated sample.
+  set.seed(42)
+  res <- compare_fisher_info(rates = c(1, 2), n = 50L, delta = 0.001, n_rep = 1L)
+  expect_equal(res$efficiency_12, 1, tolerance = 1e-3)
 })
 
 

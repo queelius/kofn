@@ -116,7 +116,10 @@ weibull_fim_unit <- function(alpha, beta) {
 #'
 #' For Schemes 0 and 1, the observed information is computed numerically
 #' via \code{numDeriv::hessian} of the negative log-likelihood evaluated
-#' at the true parameter values.
+#' at the true parameter values. Replicates whose matrix is not positive
+#' definite are dropped. When \code{n_valid} is well below \code{n_rep},
+#' as is common for Scheme 0, the median overstates that scheme's
+#' information.
 #'
 #' @examples
 #' \donttest{
@@ -196,38 +199,14 @@ compare_fisher_info <- function(shapes = NULL, scales = NULL, rates = NULL,
     det_s0[rep] <- safe_hessian_det(neg_ll_s0, par_true)
 
     # --- Scheme 1: Periodic inspection ---
-    df_s1 <- data.frame(t = sys_times)
-    for (j in seq_len(m)) {
-      lower_j <- floor(comp_times[, j] / delta) * delta
-      df_s1[[paste0("comp_lower_", j)]] <- lower_j
-      df_s1[[paste0("comp_upper_", j)]] <- lower_j + delta
-    }
-
-    lower_cols <- paste0("comp_lower_", seq_len(m))
-    upper_cols <- paste0("comp_upper_", seq_len(m))
-
+    lower <- floor(comp_times / delta) * delta
     neg_ll_s1 <- function(p) {
       if (any(!is.finite(p)) || any(p <= 0)) return(.Machine$double.xmax / 2)
       pp_s1 <- parse_params(p, m, component)
-      sh <- pp_s1$shapes
-      sc <- pp_s1$scales
-      ll <- 0
-      for (i in seq_len(n)) {
-        f_sys <- weibull_f_sys(df_s1$t[i], sh, sc)
-        if (f_sys <= 0) return(.Machine$double.xmax / 2)
-        ll <- ll + log(f_sys)
-
-        for (j in seq_len(m)) {
-          a_lower <- df_s1[[lower_cols[j]]][i]
-          a_upper <- df_s1[[upper_cols[j]]][i]
-          F_upper <- stats::pweibull(a_upper, shape = sh[j], scale = sc[j])
-          F_lower <- stats::pweibull(a_lower, shape = sh[j], scale = sc[j])
-          prob <- F_upper - F_lower
-          if (prob <= 0) return(.Machine$double.xmax / 2)
-          ll <- ll + log(prob)
-        }
-      }
-      -ll
+      lik <- scheme1_likelihood(sys_times, lower, lower + delta, m,
+                                pp_s1$shapes, pp_s1$scales)
+      if (any(!is.finite(lik)) || any(lik <= 0)) return(.Machine$double.xmax / 2)
+      -sum(log(lik))
     }
 
     det_s1[rep] <- safe_hessian_det(neg_ll_s1, par_true)

@@ -109,9 +109,9 @@ s1_fitter <- fit_scheme1(model_wei)
 result_s1 <- s1_fitter(df_s1, n_starts = 3)
 ```
 
-Shape RMSE drops by an order of magnitude: even coarse inspection
-intervals provide dramatic improvement for the worst-estimated
-components.
+In the simulation in `vignette("periodic-inspection")`, the typical error
+of the fast component's shape falls from 0.33 to 0.06. Even coarse
+inspection intervals help the worst-estimated components a great deal.
 
 ## Topology and DGP
 

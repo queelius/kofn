@@ -7,10 +7,14 @@
 # For parallel systems (k = m), the system failure time T = max(T_1, ..., T_m)
 # is observed exactly.
 #
-# The likelihood for observation i is:
-#   L_i(theta) = f_sys(t_i; theta) * prod_j [F_j(a_ij+) - F_j(a_ij-)]
+# The likelihood is the joint probability of the system failure time and the
+# component intervals. One component fails at t_i, inside its own interval.
+# Exactly k - 1 others fail inside their intervals before t_i, and the rest
+# after t_i. For a parallel system (k = m):
+#   L_i(theta) = sum_{j : t_i in I_ij} f_j(t_i) *
+#                prod_{l != j} [F_l(min(a_il+, t_i)) - F_l(a_il-)]
 #
-# where [a_ij-, a_ij+) is the inspection interval containing T_j.
+# where I_ij = [a_ij-, a_ij+) is the inspection interval containing T_j.
 #
 # This module provides data generation, log-likelihood computation, and
 # MLE fitting for Scheme 1 observations. Supports both exponential and
@@ -31,12 +35,9 @@
 #' inspection. Each observation yields the exact system failure time and
 #' interval-censored component failure times.
 #'
-#' Note: The Scheme 1 likelihood uses a composite approximation that
-#' treats the system density and component interval contributions as
-#' independent. This works well for k >= 2 but is unreliable for
-#' series systems (k = 1), where surviving components' intervals should
-#' be conditioned on survival past T_sys. For series systems, use the
-#' \code{maskedcauses} package instead.
+#' When \code{k < m}, some components are still working when the system
+#' fails. The simulated inspections continue after system failure, so these
+#' components get a finite interval too.
 #'
 #' @param model A \code{kofn} model object (exponential or Weibull).
 #' @param ... Additional arguments (currently unused).
@@ -79,7 +80,7 @@ rdata_scheme1 <- function(model, ...) {
                                          scale = scales[j])
     }
 
-    # System lifetime: k-of-n is the (m - k + 1)-th order statistic.
+    # System lifetime is the k-th order statistic.
     sys_times <- vapply(seq_len(n), function(i) {
       kofn_censoring(model$k, comp_times[i, ])$T_sys
     }, numeric(1))
@@ -110,11 +111,11 @@ rdata_scheme1 <- function(model, ...) {
 # loglik_scheme1: Log-likelihood under periodic inspection
 # ---------------------------------------------------------------------------
 
-#' Log-likelihood for Scheme 1 (periodic inspection) parallel system
+#' Log-likelihood for Scheme 1 (periodic inspection)
 #'
 #' Returns a closure that computes the log-likelihood under Scheme 1
-#' observation. The likelihood combines the system density at the exact
-#' system failure time with interval-censored component contributions.
+#' observation: the joint likelihood of the exact system failure time and
+#' the inspection interval of every component.
 #'
 #' @param model A \code{kofn} model object (exponential or Weibull).
 #' @param ... Additional arguments (currently unused).
@@ -122,12 +123,21 @@ rdata_scheme1 <- function(model, ...) {
 #'   log-likelihood.
 #'
 #' @details
-#' The log-likelihood for observation i is:
-#' \deqn{\log L_i(\theta) = \log f_{sys}(t_i) + \sum_j \log[F_j(a_{ij}^+) - F_j(a_{ij}^-)]}
+#' Let \eqn{[a_{ij}^-, a_{ij}^+)} be the inspection interval containing
+#' component j's failure time in observation i. For a parallel system
+#' (\code{k = m}), one component fails at \eqn{t_i} and the others fail
+#' before it:
+#' \deqn{L_i(\theta) = \sum_{j:\, a_{ij}^- \le t_i \le a_{ij}^+} f_j(t_i)
+#'   \prod_{l \ne j} [F_l(\min(a_{il}^+, t_i)) - F_l(a_{il}^-)]}
 #'
-#' where \eqn{f_{sys}} is the parallel system density and
-#' \eqn{[a_{ij}^-, a_{ij}^+)} is the inspection interval containing
-#' component j's failure time.
+#' For general \code{k}, exactly \code{k - 1} components fail before
+#' \eqn{t_i} and \code{m - k} after it. The likelihood adds up every
+#' assignment of the components that the intervals allow. If inspection stops
+#' when the system fails, give a component that was working at its last
+#' inspection the interval from that inspection to \code{Inf}.
+#'
+#' Rows whose intervals are inconsistent with a system failure at
+#' \eqn{t_i} are an error.
 #'
 #' @examples
 #' model <- kofn(k = 2, m = 2, component = dfr_exponential())
@@ -136,7 +146,6 @@ rdata_scheme1 <- function(model, ...) {
 #' df <- rdata_scheme1(model)(c(1, 2), n = 30, delta = 1.0)
 #' ll(df, c(1, 2))
 #'
-#' @importFrom stats density
 #' @export
 loglik_scheme1 <- function(model, ...) {
   m <- model$m
@@ -151,31 +160,50 @@ loglik_scheme1 <- function(model, ...) {
     if (any(!is.finite(par)) || any(par <= 0)) return(-Inf)
 
     pp <- parse_params(par, m, component)
-    shapes <- pp$shapes
-    scales <- pp$scales
-
-    t_obs <- df[[lt]]
-
-    # System density via dist.structure (vectorized via the closure
-    # returned by `density`).
-    dgp <- kofn_dgp(k, m, component, par)
-    f_sys_vals <- density(dgp)(t_obs)
-    if (any(!is.finite(f_sys_vals)) || any(f_sys_vals <= 0)) return(-Inf)
-    ll <- sum(log(f_sys_vals))
-
-    # Component interval contributions (vectorized per component)
-    for (j in seq_len(m)) {
-      a_lower <- df[[lower_cols[j]]]
-      a_upper <- df[[upper_cols[j]]]
-      F_upper <- stats::pweibull(a_upper, shape = shapes[j], scale = scales[j])
-      F_lower <- stats::pweibull(a_lower, shape = shapes[j], scale = scales[j])
-      probs <- F_upper - F_lower
-      if (any(probs <= 0)) return(-Inf)
-      ll <- ll + sum(log(probs))
-    }
-
-    ll
+    lik <- scheme1_likelihood(df[[lt]], as.matrix(df[lower_cols]),
+                              as.matrix(df[upper_cols]), k,
+                              pp$shapes, pp$scales)
+    if (any(!is.finite(lik)) || any(lik <= 0)) return(-Inf)
+    sum(log(lik))
   }
+}
+
+
+# Joint likelihood of the system failure time t[i] and the component intervals
+# [lower[i, j], upper[i, j]] for each row i. Each component fails before t, at t
+# or after t. The k-th column of `at_t` adds up the assignments with one
+# component at t and k - 1 before it.
+scheme1_likelihood <- function(t, lower, upper, k, shapes, scales) {
+  m <- ncol(lower)
+  # Interval bounds on a grid can miss t by a rounding error
+  eps <- 1e-8 * t
+  covers <- lower <= t + eps & upper >= t - eps
+  bad <- rowSums(upper < t & !covers) > k - 1 | rowSums(lower > t & !covers) > m - k
+  if (any(bad)) {
+    stop(sprintf(
+      "row %d: component intervals are inconsistent with system failure at t = %g",
+      which(bad)[1], t[which(bad)[1]]))
+  }
+
+  # P(a < T < b), accurate in both tails
+  prob <- function(a, b, j) {
+    H_a <- (a / scales[j])^shapes[j]
+    H_b <- (b / scales[j])^shapes[j]
+    ifelse(is.finite(H_a), -exp(-H_a) * expm1(H_a - H_b), 0)
+  }
+  one_more <- function(count) cbind(0, count[, -k, drop = FALSE])
+
+  # Column r: r - 1 components have failed before t
+  not_yet <- cbind(1, matrix(0, length(t), k - 1L))
+  at_t <- matrix(0, length(t), k)
+  for (j in seq_len(m)) {
+    before <- prob(pmin(lower[, j], t), pmin(upper[, j], t), j)
+    after <- prob(pmax(lower[, j], t), pmax(upper[, j], t), j)
+    at <- covers[, j] * stats::dweibull(t, shapes[j], scales[j])
+    at_t <- at_t * after + one_more(at_t) * before + not_yet * at
+    not_yet <- not_yet * after + one_more(not_yet) * before
+  }
+  at_t[, k]
 }
 
 

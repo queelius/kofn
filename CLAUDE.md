@@ -68,9 +68,11 @@ O(2^m) terms, practical for m <= ~15.
 
 ### Observation schemes: `R/observe.R`
 Ordered from least to most informative:
-- Scheme 0: `observe_right_censor()`, system lifetime only (black box)
-- Scheme 1: `observe_periodic(delta)`, periodic inspection
-- Scheme 2: `observe_exact()`, complete monitoring (trivial)
+- Scheme 0: system lifetime only (black box). The `observe_*()` functors
+  censor this system lifetime; none of them records component data
+- Scheme 1: `rdata_scheme1(model)(theta, n, delta)`, system lifetime plus
+  the inspection interval of every component
+- Scheme 2: all component lifetimes (`comp_times` attribute of simulated data)
 
 ### Estimation methods
 - **Exponential** (`R/exp_kofn.R`): IE expansion for parallel, general
@@ -80,7 +82,10 @@ Ordered from least to most informative:
   gamma, M-step via profile optimization) or direct MLE. Truncated
   moments in `R/truncated_moments.R`.
 - **Scheme 1** (`R/scheme1.R`): Periodic inspection likelihood for
-  both exponential and Weibull. Resolves shape-scale ambiguity.
+  both exponential and Weibull, any k. It is the joint likelihood of the
+  system lifetime and all component intervals. Multiplying the system
+  density by every interval probability counts the last failure twice.
+  Resolves shape-scale ambiguity.
 
 ### Data conventions
 - `t`: system lifetime column
