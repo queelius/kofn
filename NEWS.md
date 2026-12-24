@@ -5,6 +5,33 @@
   scale. The estimate was converted back but its covariance was not. This
   affected many ordinary fits, so refit any model whose standard errors matter.
 
+* `loglik_scheme1()` and `fit_scheme1()` now use the exact joint likelihood of
+  the system failure time and the inspection intervals, for every `k`. The old
+  version multiplied the system density by an interval probability for every
+  component, which counted the last failure twice. Estimates were still
+  consistent, but standard errors were too small: in one simulation, 95%
+  intervals for the faster of two exponential components covered the truth 86%
+  of the time. Refit any periodic inspection data.
+* `compare_fisher_info()` had the same error, so Scheme 1 could appear to carry
+  more information than complete data. Recompute any result that uses
+  `scheme1_det`, `efficiency_01` or `efficiency_12`. The numbers printed in the
+  periodic inspection vignette were wrong and have been recomputed.
+* `fit()` with `method = "em"` now stops when a row is censored. It used to
+  treat the censoring time as a failure time, which gave wrong estimates with
+  no warning. Refit censored data with `method = "mle"`.
+* `loglik_masked()` now stops on left- and interval-censored rows. It used to
+  skip them, so they had no effect on the result. `rdata_masked()` now keeps
+  the upper bound of interval-censored rows.
+* `loglik()` and `fit()` for exponential components now stop on an unknown
+  observation type or a missing `omega` column. The parallel model used to skip
+  such rows. With no `omega` column, `fit()` returned its starting values.
+* `observe_periodic()` now ends the last interval at `tau`. When `tau` was not a
+  multiple of `delta`, the upper bound could lie past the end of the study.
+  Repeat simulations that used such a schedule.
+* Right-censored rows of parallel systems keep their likelihood when the
+  survival probability is below about 1e-16. It used to round to zero, which
+  made the log-likelihood `-Inf`.
+
 # kofn 0.4.0
 
 ## Breaking changes

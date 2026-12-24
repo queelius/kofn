@@ -30,7 +30,7 @@ observation schemes.
 
 ## Why This Matters
 
-**Parallel systems** (k = n) are the hardest case: all components have
+**Parallel systems** (k = m) are the hardest case: all components have
 failed by the time the system fails, but we only observe the system
 failure time, not the individual failure times. The last-to-fail
 component is observed exactly; all others are deeply left-censored.
@@ -157,7 +157,7 @@ components required). They convert via `k_dist = m - k_kofn + 1`.
 inference:
 
 - [**maskedcauses**](https://github.com/queelius/maskedcauses): Series
-  systems (k = n) with masked cause of failure
+  systems (k = 1) with masked cause of failure
 - [**likelihood.model**](https://github.com/queelius/likelihood.model):
   Likelihood-based inference generics and `fisher_mle` objects
 - [**algebraic.mle**](https://github.com/queelius/algebraic.mle): MLE

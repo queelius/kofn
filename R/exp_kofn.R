@@ -309,7 +309,7 @@ fit.exp_kofn <- function(object, ...) {
 #'
 #' Workflow:
 #' 1. Generate i.i.d. exponential component lifetimes.
-#' 2. Compute system lifetime as the (m - k + 1)-th order statistic.
+#' 2. Compute system lifetime as the k-th order statistic.
 #' 3. Apply the observation functor (exact observation by default).
 #'
 #' @param model An `exp_kofn` object created by [kofn()].
@@ -352,9 +352,9 @@ rdata.exp_kofn <- function(model, ...) {
       comp_lifetimes[, j] <- stats::rexp(n, rate = theta[j])
     }
 
-    # 2. Compute system lifetime + critical component (k-of-n is the
-    # (m - k + 1)-th order statistic; the critical component is the one
-    # whose failure equals T_sys, deterministic for absolutely continuous
+    # 2. Compute system lifetime + critical component (the system lifetime
+    # is the k-th order statistic; the critical component is the one whose
+    # failure equals T_sys, deterministic for absolutely continuous
     # components).
     sys_lifetime_vec <- numeric(n)
     critical_comp    <- integer(n)

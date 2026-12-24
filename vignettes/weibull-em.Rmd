@@ -482,4 +482,4 @@ optimization on the Weibull likelihood surface.
 
 For applications requiring even better shape estimation, the package also
 supports Scheme 1 (periodic inspection), which provides component-level
-interval censoring data. See `vignette("scheme1")` for details.
+interval censoring data. See `vignette("periodic-inspection")` for details.

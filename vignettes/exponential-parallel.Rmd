@@ -493,7 +493,7 @@ for (tau in tau_values) {
 }
 ```
 
-## Scheme 1: Periodic inspection
+## Periodic inspection of the system
 
 Under `observe_periodic(delta, tau)`, the system is inspected at times
 $\delta, 2\delta, 3\delta, \ldots$  The failure time is known only to lie
@@ -502,7 +502,7 @@ within the inspection interval containing it (interval-censored).
 ```{r observe-scheme1}
 obs_periodic <- observe_periodic(delta = 2, tau = 30)
 
-# System fails at t = 7.3 -> interval-censored to (6, 8]
+# System fails at t = 7.3 -> interval-censored to [6, 8)
 obs_periodic(7.3)
 
 # System survives past tau = 30 -> right-censored

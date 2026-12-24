@@ -255,18 +255,17 @@ So what did `kofn` actually have to write?  Three kinds of thing:
 loglik.exp_kofn <- function(model) {
   function(df, par) {
     # Inclusion-exclusion expansion for k = m (parallel).
-    # Critical-state enumeration for general k.
-    # Interval-censored contributions for Scheme 1 rows.
+    # Delegation to dist.structure for general k.
+    # Exact, right-, left- and interval-censored system lifetimes.
     ...
   }
 }
 ```
 
 This is where the domain work lives: the IE expansion for exponential
-parallel, the critical-state enumeration for general k, the truncated
-Weibull moments for the EM E-step, and the interval-censoring
-contributions for Scheme 1.  These could not be inherited because
-they encode the physics of k-out-of-m censoring.
+parallel, the truncated Weibull moments for the EM E-step, and the
+joint likelihood of component inspections (Scheme 1).  These could not
+be inherited because they encode the physics of k-out-of-m censoring.
 
 **2. Data-generating processes**.  `rdata.exp_kofn` and
 `rdata.wei_kofn` implement the forward simulator (generate component

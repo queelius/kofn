@@ -602,7 +602,7 @@ rdata.wei_kofn <- function(model, ...) {
                                          scale = scales[j])
     }
 
-    # k-of-n system lifetime is the (m - k + 1)-th order statistic.
+    # System lifetime is the k-th order statistic.
     sys_times <- vapply(seq_len(n), function(i) {
       kofn_censoring(k, comp_times[i, ])$T_sys
     }, numeric(1))
