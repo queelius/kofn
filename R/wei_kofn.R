@@ -212,6 +212,11 @@ loglik.wei_kofn <- function(model, ...) {
 #' samples with two components, and in 7 of 10 with three. Use more starts for
 #' three or more components.
 #'
+#' A local maximum with a very large shape, say 100, describes a few nearly equal
+#' lifetimes and not a component. It can be higher than a sensible one. If you
+#' get such a shape, fit again with other starting values, or use
+#' \code{method = "em"}, which keeps the shapes within \code{shape_bounds}.
+#'
 #' @details
 #' The returned solver accepts these additional arguments:
 #' \describe{
