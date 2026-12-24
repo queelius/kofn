@@ -27,7 +27,12 @@ A character vector of assumptions.
 
 ``` r
 model <- kofn(k = 2, m = 2, component = dfr_weibull())
-#> Error in dfr_weibull(): could not find function "dfr_weibull"
 assumptions(model)
-#> Error: object 'model' not found
+#> [1] "System is 2-out-of-2 (k=2 component failures for system failure)"
+#> [2] "Component count: m = 2"                                          
+#> [3] "Component lifetimes are independent"                             
+#> [4] "Each component lifetime follows a Weibull distribution"          
+#> [5] "Parameter vector: 4 parameters (shape_j, scale_j for j=1,...,2)" 
+#> [6] "Observation: system lifetime only (Scheme 0)"                    
+#> [7] "Estimation: direct MLE via BFGS with Nelder-Mead fallback"       
 ```

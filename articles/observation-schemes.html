@@ -20,7 +20,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">kofn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -256,9 +256,9 @@ vignette build speed; for tighter estimates set
 <span>  <span class="va">ests</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="cn">NA</span>, nrow <span class="op">=</span> <span class="va">R</span>, ncol <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span>  <span class="kw">for</span> <span class="op">(</span><span class="va">r</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">R</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">df</span> <span class="op">&lt;-</span> <span class="fu">gen</span><span class="op">(</span><span class="va">theta</span>, <span class="va">n</span>, observe <span class="op">=</span> <span class="va">schemes</span><span class="op">[[</span><span class="va">nm</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
-<span>    <span class="va">res</span> <span class="op">&lt;-</span> <span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span><span class="fu">fit_fn</span><span class="op">(</span><span class="va">df</span>, n_starts <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span>, error <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="cn">NULL</span><span class="op">)</span></span>
-<span>    <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/any.html" class="external-link">any</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span>      <span class="va">ests</span><span class="op">[</span><span class="va">r</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="co"># fit() warns when a sample has no maximum. Such fits are left out here.</span></span>
+<span>    <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span><span class="fu">fit_fn</span><span class="op">(</span><span class="va">df</span>, n_starts <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="kw">if</span> <span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">converged</span><span class="op">)</span> <span class="va">ests</span><span class="op">[</span><span class="va">r</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="op">}</span></span>
 <span>  <span class="va">ok</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/complete.cases.html" class="external-link">complete.cases</a></span><span class="op">(</span><span class="va">ests</span><span class="op">)</span></span>
 <span>  <span class="va">errs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sweep.html" class="external-link">sweep</a></span><span class="op">(</span><span class="va">ests</span><span class="op">[</span><span class="va">ok</span>, , drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span>, <span class="fl">2</span>, <span class="va">theta_sorted</span><span class="op">)</span></span>
@@ -275,10 +275,11 @@ vignette build speed; for tighter estimates set
 <span><span class="co">#&gt;        scheme rmse_1 rmse_2 converged</span></span>
 <span><span class="co">#&gt; 1       exact  0.130  0.372         3</span></span>
 <span><span class="co">#&gt; 2  right_tau3  0.127  3.083         3</span></span>
-<span><span class="co">#&gt; 3  right_tau1  0.220  2.369         3</span></span>
-<span><span class="co">#&gt; 4 periodic_d1  0.040  4.670         3</span></span>
+<span><span class="co">#&gt; 3  right_tau1  0.220  2.370         3</span></span>
+<span><span class="co">#&gt; 4 periodic_d1  0.049  1.602         2</span></span>
 <span><span class="co">#&gt; 5   left_tau1  0.130  0.524         3</span></span></code></pre></div>
-<p>Key patterns:</p>
+<p>Three replicates only show the method. What to expect from a larger
+study:</p>
 <ul>
 <li>
 <strong>Right-censoring</strong> degrades as <code>tau</code>
@@ -286,8 +287,7 @@ decreases – more observations are lost to censoring, reducing the
 effective sample size.</li>
 <li>
 <strong>Periodic inspection</strong> trades exact times for interval
-bounds. The interval-censored likelihood surface is flatter, which can
-cause occasional optimizer outliers that inflate the RMSE.</li>
+bounds, which also carry less information.</li>
 <li>
 <strong>Left-censoring</strong> at <code>tau = 1</code> has little
 effect here because most parallel system lifetimes exceed 1 (mean
@@ -295,9 +295,12 @@ effect here because most parallel system lifetimes exceed 1 (mean
 Left-censoring would hurt more if <code>tau</code> were closer to the
 median system lifetime.</li>
 </ul>
-<p>Note that the parallel system’s permutation symmetry dominates these
-differences – the optimizer’s ability to separate two rates depends more
-on the likelihood geometry than on the observation scheme.</p>
+<p>Under every scheme the larger rate (<code>rmse_2</code>) is much
+harder to estimate, because its component usually fails first and leaves
+little trace in the system lifetime. In some samples the likelihood
+keeps rising as that rate grows, so there is no maximum.
+<code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> then sets <code>converged</code> to
+<code>FALSE</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="mixed-observation-environments">Mixed Observation Environments<a class="anchor" aria-label="anchor" href="#mixed-observation-environments"></a>
@@ -327,7 +330,7 @@ handles the resulting data identically, dispatching on the per-row
 <code class="sourceCode R"><span><span class="va">fit_fn</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model</span><span class="op">)</span></span>
 <span><span class="va">res_mix</span> <span class="op">&lt;-</span> <span class="fu">fit_fn</span><span class="op">(</span><span class="va">df_mix</span>, n_starts <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">res_mix</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 0.4797 7.1992</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 0.4797 7.1995</span></span></code></pre></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

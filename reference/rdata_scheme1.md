@@ -42,29 +42,23 @@ The data frame has attributes `comp_times` (true component times),
 
 ## Details
 
-Note: The Scheme 1 likelihood uses a composite approximation that treats
-the system density and component interval contributions as independent.
-This works well for k \>= 2 but is unreliable for series systems (k =
-1), where surviving components' intervals should be conditioned on
-survival past T_sys. For series systems, use the `maskedcauses` package
-instead.
+When `k < m`, some components are still working when the system fails.
+The simulated inspections continue after system failure, so these
+components get a finite interval too.
 
 ## Examples
 
 ``` r
 model <- kofn(k = 2, m = 2, component = dfr_exponential())
-#> Error in dfr_exponential(): could not find function "dfr_exponential"
 gen <- rdata_scheme1(model)
-#> Error: object 'model' not found
 set.seed(1)
 df <- gen(theta = c(1, 2), n = 20, delta = 1.0)
-#> Error in gen(theta = c(1, 2), n = 20, delta = 1): could not find function "gen"
 head(df)
-#>                                               
-#> 1 function (x, df1, df2, ncp, log = FALSE)    
-#> 2 {                                           
-#> 3     if (missing(ncp))                       
-#> 4         .Call(C_df, x, df1, df2, log)       
-#> 5     else .Call(C_dnf, x, df1, df2, ncp, log)
-#> 6 }                                           
+#>           t comp_lower_1 comp_upper_1 comp_lower_2 comp_upper_2
+#> 1 1.3261078            1            2            0            1
+#> 2 0.9885284            0            1            0            1
+#> 3 0.5571255            0            1            0            1
+#> 4 1.0375053            0            1            1            2
+#> 5 1.6010634            1            2            0            1
+#> 6 0.4758112            0            1            0            1
 ```

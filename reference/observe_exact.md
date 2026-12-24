@@ -1,7 +1,7 @@
 # Exact observation scheme (no censoring)
 
 Creates an observation functor that records the exact failure time with
-no censoring. This is the trivial case — included for completeness and
+no censoring. This is the trivial case, included for completeness and
 for explicit use in Fisher information comparisons.
 
 ## Usage

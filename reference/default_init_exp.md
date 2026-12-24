@@ -1,14 +1,13 @@
 # Compute default initial values for exponential rates
 
-Uses the method-of-moments estimator based on the harmonic number
-relationship for i.i.d. parallel exponentials:
-E[T](https://rdrr.io/r/base/logical.html) = H_m / lambda. Returns a
-spread of initial values to break permutation symmetry.
+Matches the mean system lifetime of `m` equal components, see
+`equal_rate()`. Returns a spread of initial values to break permutation
+symmetry.
 
 ## Usage
 
 ``` r
-default_init_exp(df, m, lifetime, omega, lifetime_upper)
+default_init_exp(df, k, m, lifetime, omega, lifetime_upper)
 ```
 
 ## Arguments
@@ -16,6 +15,10 @@ default_init_exp(df, m, lifetime, omega, lifetime_upper)
 - df:
 
   Data frame with lifetime observations.
+
+- k:
+
+  Number of component failures that make the system fail.
 
 - m:
 

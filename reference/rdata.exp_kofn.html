@@ -9,7 +9,7 @@ exponential k-out-of-n data-generating process."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">kofn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -81,33 +81,31 @@ critical component, and the true parameters are stored as attributes.</p>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Workflow:</p><ol><li><p>Generate i.i.d. exponential component lifetimes.</p></li>
-<li><p>Compute system lifetime as the (m - k + 1)-th order statistic.</p></li>
+<li><p>Compute system lifetime as the k-th order statistic.</p></li>
 <li><p>Apply the observation functor (exact observation by default).</p></li>
 </ol></div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="kofn.html">kofn</a></span><span class="op">(</span>k <span class="op">=</span> <span class="fl">3</span>, m <span class="op">=</span> <span class="fl">3</span>, component <span class="op">=</span> <span class="fu"><a href="https://queelius.github.io/flexhaz/reference/dfr_exponential.html" class="external-link">dfr_exponential</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in dfr_exponential():</span> could not find function "dfr_exponential"</span>
 <span class="r-in"><span><span class="va">gen</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/likelihood.model/reference/rdata.html" class="external-link">rdata</a></span><span class="op">(</span><span class="va">model</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'model' not found</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">df</span> <span class="op">&lt;-</span> <span class="fu">gen</span><span class="op">(</span>theta <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span>, n <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in gen(theta = c(1, 2, 3), n = 20):</span> could not find function "gen"</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">df</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                               </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 function (x, df1, df2, ncp, log = FALSE)    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 {                                           </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3     if (missing(ncp))                       </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4         .Call(C_df, x, df1, df2, log)       </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5     else .Call(C_dnf, x, df1, df2, ncp, log)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 }                                           </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           t omega</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 1.1822576 exact</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 1.1816428 exact</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.4307539 exact</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 0.4177018 exact</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 0.4360686 exact</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 2.8949685 exact</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># With right-censoring</span></span></span>
 <span class="r-in"><span><span class="va">df2</span> <span class="op">&lt;-</span> <span class="fu">gen</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span>, n <span class="op">=</span> <span class="fl">20</span>, observe <span class="op">=</span> <span class="fu"><a href="observe_right_censor.html">observe_right_censor</a></span><span class="op">(</span>tau <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in gen(c(1, 2, 3), n = 20, observe = observe_right_censor(tau = 2)):</span> could not find function "gen"</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">df2</span><span class="op">$</span><span class="va">omega</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'df2' not found</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> exact right </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    15     5 </span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

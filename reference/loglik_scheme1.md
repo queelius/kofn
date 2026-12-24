@@ -1,8 +1,8 @@
-# Log-likelihood for Scheme 1 (periodic inspection) parallel system
+# Log-likelihood for Scheme 1 (periodic inspection)
 
 Returns a closure that computes the log-likelihood under Scheme 1
-observation. The likelihood combines the system density at the exact
-system failure time with interval-censored component contributions.
+observation: the joint likelihood of the exact system failure time and
+the inspection interval of every component.
 
 ## Usage
 
@@ -26,23 +26,28 @@ A function `function(df, par)` returning a scalar log-likelihood.
 
 ## Details
 
-The log-likelihood for observation i is: \$\$\log L_i(\theta) = \log
-f\_{sys}(t_i) + \sum_j \log\[F_j(a\_{ij}^+) - F_j(a\_{ij}^-)\]\$\$
+Let \\\[a\_{ij}^-, a\_{ij}^+)\\ be the inspection interval containing
+component j's failure time in observation i. For a parallel system
+(`k = m`), one component fails at \\t_i\\ and the others fail before it:
+\$\$L_i(\theta) = \sum\_{j:\\ a\_{ij}^- \le t_i \le a\_{ij}^+} f_j(t_i)
+\prod\_{l \ne j} \[F_l(\min(a\_{il}^+, t_i)) - F_l(a\_{il}^-)\]\$\$
 
-where \\f\_{sys}\\ is the parallel system density and \\\[a\_{ij}^-,
-a\_{ij}^+)\\ is the inspection interval containing component j's failure
-time.
+For general `k`, exactly `k - 1` components fail before \\t_i\\ and
+`m - k` after it. The likelihood adds up every assignment of the
+components that the intervals allow. If inspection stops when the system
+fails, give a component that was working at its last inspection the
+interval from that inspection to `Inf`.
+
+Rows whose intervals are inconsistent with a system failure at \\t_i\\
+are an error.
 
 ## Examples
 
 ``` r
 model <- kofn(k = 2, m = 2, component = dfr_exponential())
-#> Error in dfr_exponential(): could not find function "dfr_exponential"
 ll <- loglik_scheme1(model)
-#> Error: object 'model' not found
 set.seed(1)
 df <- rdata_scheme1(model)(c(1, 2), n = 30, delta = 1.0)
-#> Error: object 'model' not found
 ll(df, c(1, 2))
-#> Error in ll(df, c(1, 2)): could not find function "ll"
+#> [1] -40.00506
 ```

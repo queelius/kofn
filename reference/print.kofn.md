@@ -29,5 +29,13 @@ The model object, invisibly.
 
 ``` r
 print(kofn(k = 3, m = 3, component = dfr_exponential()))
-#> Error in dfr_exponential(): could not find function "dfr_exponential"
+#> k-out-of-n System Likelihood Model
+#> -----------------------------------
+#>   System type: parallel (k=3, m=3)
+#>   Component distribution: exponential 
+#>   Estimation method: mle 
+#>   Column conventions:
+#>     lifetime: t 
+#>     omega: omega 
+#>     interval upper: t_upper 
 ```

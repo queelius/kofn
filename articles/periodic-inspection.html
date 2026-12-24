@@ -20,7 +20,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">kofn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -84,10 +84,10 @@ is a single number, but we want to recover
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>
 individual component lifetime distributions. Components that fail
 quickly (“fast” components) have
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>≈</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">F_j(T) \approx 1</annotation></semantics></math>
-at the system failure time, contributing almost no curvature to the
-likelihood. Slow components dominate the system density and are
-estimated well. This <strong>information asymmetry</strong> is the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">F_j(T)</annotation></semantics></math>
+close to 1 at the system failure time, contributing little curvature to
+the likelihood. Slow components dominate the system density and are
+estimated better. This <strong>information asymmetry</strong> is the
 central practical obstacle.</p>
 <p>This vignette shows how <strong>periodic inspection</strong> —
 checking which components have failed at regular intervals — resolves
@@ -101,30 +101,31 @@ ordered from least to most informative (<strong>Scheme 2 &gt; Scheme 1
 &gt; Scheme 0</strong>):</p>
 <table class="table">
 <colgroup>
-<col width="20%">
-<col width="46%">
-<col width="33%">
+<col width="19%">
+<col width="43%">
+<col width="36%">
 </colgroup>
 <thead><tr class="header">
 <th>Scheme</th>
 <th>What is observed</th>
-<th>Constructor</th>
+<th>Simulate with</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
 <td>Scheme 0</td>
 <td>System lifetime only (black box)</td>
-<td><code><a href="../reference/observe_right_censor.html">observe_right_censor()</a></code></td>
+<td><code><a href="https://queelius.github.io/likelihood.model/reference/rdata.html" class="external-link">rdata()</a></code></td>
 </tr>
 <tr class="even">
 <td>Scheme 1</td>
 <td>System lifetime + periodic component inspections</td>
-<td><code>observe_periodic(delta)</code></td>
+<td><code><a href="../reference/rdata_scheme1.html">rdata_scheme1()</a></code></td>
 </tr>
 <tr class="odd">
 <td>Scheme 2</td>
 <td>All component lifetimes exactly (complete data)</td>
-<td><code><a href="../reference/observe_exact.html">observe_exact()</a></code></td>
+<td>the <code>comp_times</code> attribute of
+<code><a href="../reference/rdata_scheme1.html">rdata_scheme1()</a></code> data</td>
 </tr>
 </tbody>
 </table>
@@ -133,8 +134,11 @@ time
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>ℓ</mo><mi>δ</mi></mrow><annotation encoding="application/x-tex">\ell\delta</annotation></semantics></math>,
 we record which components have already failed. This requires only
 periodic access to the system.</p>
+<p>Under Scheme 0 the system lifetime itself can be censored. The
+<code>observe_*()</code> functions describe that. They act on the system
+lifetime and say nothing about individual components.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Scheme 0: system lifetime only (optionally right-censored at tau)</span></span>
+<code class="sourceCode R"><span><span class="co"># System lifetime, right-censored at tau</span></span>
 <span><span class="va">obs0</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/observe_right_censor.html">observe_right_censor</a></span><span class="op">(</span>tau <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
 <span><span class="fu">obs0</span><span class="op">(</span><span class="fl">42.7</span><span class="op">)</span>    <span class="co"># exact observation</span></span>
 <span><span class="co">#&gt; $t</span></span>
@@ -155,7 +159,7 @@ periodic access to the system.</p>
 <span><span class="co">#&gt; $t_upper</span></span>
 <span><span class="co">#&gt; [1] NA</span></span>
 <span></span>
-<span><span class="co"># Scheme 1: periodic inspection with interval width delta = 5</span></span>
+<span><span class="co"># System checked only every 5 time units</span></span>
 <span><span class="va">obs1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/observe_periodic.html">observe_periodic</a></span><span class="op">(</span>delta <span class="op">=</span> <span class="fl">5</span>, tau <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
 <span><span class="fu">obs1</span><span class="op">(</span><span class="fl">42.7</span><span class="op">)</span>    <span class="co"># failure in interval [40, 45)</span></span>
 <span><span class="co">#&gt; $t</span></span>
@@ -176,7 +180,7 @@ periodic access to the system.</p>
 <span><span class="co">#&gt; $t_upper</span></span>
 <span><span class="co">#&gt; [1] NA</span></span>
 <span></span>
-<span><span class="co"># Scheme 2: complete data (trivial)</span></span>
+<span><span class="co"># System lifetime recorded exactly</span></span>
 <span><span class="va">obs2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/observe_exact.html">observe_exact</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="fu">obs2</span><span class="op">(</span><span class="fl">42.7</span><span class="op">)</span>    <span class="co"># exact observation, always</span></span>
 <span><span class="co">#&gt; $t</span></span>
@@ -205,12 +209,12 @@ scale
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mn>2</mn></msub><mo>=</mo><mn>3.0</mn></mrow><annotation encoding="application/x-tex">\beta_2 = 3.0</annotation></semantics></math>
 </li>
 </ul>
-<p>Component 1 has a median lifetime of about 1.4 time units; Component
+<p>Component 1 has a median lifetime of about 1.6 time units; Component
 2’s median is about 2.5. At the system failure time
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mo>max</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>T</mi><mn>1</mn></msub><mo>,</mo><msub><mi>T</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">T = \max(T_1, T_2)</annotation></semantics></math>,
-the fast component has almost surely already failed — its CDF
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mn>1</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>≈</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">F_1(T) \approx 1</annotation></semantics></math>,
-so the likelihood surface is nearly flat with respect to Component 1’s
+the fast component is the more likely to have failed earlier. Its CDF
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mn>1</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">F_1(T)</annotation></semantics></math>
+is then close to 1, so the likelihood changes little with Component 1’s
 parameters.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
@@ -236,20 +240,18 @@ parameters.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"\nAt median system time %.2f:\n"</span>, <span class="va">t_med</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; At median system time 2.85:</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"  F_1(t) = %.4f  (fast component: nearly saturated)\n"</span>,</span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"  F_1(t) = %.4f  (fast component)\n"</span>,</span>
 <span>            <span class="fu"><a href="https://rdrr.io/r/stats/Weibull.html" class="external-link">pweibull</a></span><span class="op">(</span><span class="va">t_med</span>, shape <span class="op">=</span> <span class="fl">1.5</span>, scale <span class="op">=</span> <span class="fl">2.0</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   F_1(t) = 0.8182  (fast component: nearly saturated)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"  F_2(t) = %.4f  (slow component: still informative)\n"</span>,</span>
+<span><span class="co">#&gt;   F_1(t) = 0.8182  (fast component)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"  F_2(t) = %.4f  (slow component)\n"</span>,</span>
 <span>            <span class="fu"><a href="https://rdrr.io/r/stats/Weibull.html" class="external-link">pweibull</a></span><span class="op">(</span><span class="va">t_med</span>, shape <span class="op">=</span> <span class="fl">2.0</span>, scale <span class="op">=</span> <span class="fl">3.0</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   F_2(t) = 0.5955  (slow component: still informative)</span></span></code></pre></div>
-<p>With
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mn>1</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>≈</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">F_1(T) \approx 1</annotation></semantics></math>,
-Component 1’s contribution to the system density is a tiny fraction of
-the total, and the likelihood carries almost no information about
+<span><span class="co">#&gt;   F_2(t) = 0.5955  (slow component)</span></span></code></pre></div>
+<p>The likelihood therefore carries much less information about
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>α</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\alpha_1</annotation></semantics></math>
 and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>β</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\beta_1</annotation></semantics></math>.
-Fitting under Scheme 0 confirms this:</p>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>β</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\beta_1</annotation></semantics></math>
+than about the slow component. Fitting under Scheme 0 shows it in the
+standard errors:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Fit under Scheme 0 using the EM algorithm</span></span>
 <span><span class="va">solver</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model_em</span><span class="op">)</span></span>
@@ -297,18 +299,29 @@ where
 <div class="section level3">
 <h3 id="the-likelihood">The likelihood<a class="anchor" aria-label="anchor" href="#the-likelihood"></a>
 </h3>
-<p>The likelihood for a single observation under Scheme 1 combines two
-pieces of information:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>L</mi><mi>i</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><munder><munder><mrow><msub><mi>f</mi><mtext mathvariant="normal">sys</mtext></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>t</mi><mi>i</mi></msub><mo>;</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mo accent="true">⏟</mo></munder><mtext mathvariant="normal">exact system time</mtext></munder><mo>×</mo><munderover><mo>∏</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>m</mi></munderover><munder><munder><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>F</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>a</mi><mrow><mi>i</mi><mi>j</mi></mrow><mo>+</mo></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><msub><mi>F</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>a</mi><mrow><mi>i</mi><mi>j</mi></mrow><mo>−</mo></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow><mo accent="true">⏟</mo></munder><mrow><mrow><mtext mathvariant="normal">interval-censored component </mtext><mspace width="0.333em"></mspace></mrow><mi>j</mi></mrow></munder></mrow><annotation encoding="application/x-tex">
-L_i(\theta) = \underbrace{f_{\text{sys}}(t_i; \theta)}_{\text{exact system time}} \times \prod_{j=1}^{m} \underbrace{\left[F_j(a_{ij}^{+}) - F_j(a_{ij}^{-})\right]}_{\text{interval-censored component } j}
+<p>The likelihood is the joint probability of the system failure time
+and all the inspection intervals. In a parallel system one component
+fails at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>i</mi></msub><annotation encoding="application/x-tex">t_i</annotation></semantics></math>,
+the system failure time. The others fail inside their own intervals,
+before
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>i</mi></msub><annotation encoding="application/x-tex">t_i</annotation></semantics></math>:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>L</mi><mi>i</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><munder><mo>∑</mo><mrow><mi>j</mi><mspace width="0.167em"></mspace><mo>:</mo><mspace width="0.167em"></mspace><msubsup><mi>a</mi><mrow><mi>i</mi><mi>j</mi></mrow><mo>−</mo></msubsup><mo>≤</mo><msub><mi>t</mi><mi>i</mi></msub><mo>&lt;</mo><msubsup><mi>a</mi><mrow><mi>i</mi><mi>j</mi></mrow><mo>+</mo></msubsup></mrow></munder><munder><munder><mrow><msub><mi>f</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>t</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mo accent="true">⏟</mo></munder><mtext mathvariant="normal">last to fail</mtext></munder><mspace width="0.278em"></mspace><munder><mo>∏</mo><mrow><mi>l</mi><mo>≠</mo><mi>j</mi></mrow></munder><munder><munder><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>F</mi><mi>l</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mo>min</mo><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>a</mi><mrow><mi>i</mi><mi>l</mi></mrow><mo>+</mo></msubsup><mo>,</mo><msub><mi>t</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><msub><mi>F</mi><mi>l</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>a</mi><mrow><mi>i</mi><mi>l</mi></mrow><mo>−</mo></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow><mo accent="true">⏟</mo></munder><mrow><mrow><mtext mathvariant="normal">failed in its interval, before </mtext><mspace width="0.333em"></mspace></mrow><msub><mi>t</mi><mi>i</mi></msub></mrow></munder></mrow><annotation encoding="application/x-tex">
+L_i(\theta) = \sum_{j \,:\, a_{ij}^{-} \le t_i &lt; a_{ij}^{+}}
+  \underbrace{f_j(t_i)}_{\text{last to fail}} \;
+  \prod_{l \neq j} \underbrace{\left[F_l(\min(a_{il}^{+}, t_i)) - F_l(a_{il}^{-})\right]}_{\text{failed in its interval, before } t_i}
 </annotation></semantics></math></p>
 <p>where
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mtext mathvariant="normal">sys</mtext></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msubsup><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>m</mi></msubsup><msub><mi>f</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><msub><mo>∏</mo><mrow><mi>k</mi><mo>≠</mo><mi>j</mi></mrow></msub><msub><mi>F</mi><mi>k</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">f_{\text{sys}}(t) = \sum_{j=1}^{m} f_j(t) \prod_{k \neq j} F_k(t)</annotation></semantics></math>
-is the parallel system density and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">[</mo><msubsup><mi>a</mi><mrow><mi>i</mi><mi>j</mi></mrow><mo>−</mo></msubsup><mo>,</mo><msubsup><mi>a</mi><mrow><mi>i</mi><mi>j</mi></mrow><mo>+</mo></msubsup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">[a_{ij}^{-}, a_{ij}^{+})</annotation></semantics></math>
 is the inspection interval containing component
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>’s
-failure time.</p>
+failure time. The sum runs over the components that could have been the
+last to fail, those whose interval contains
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>i</mi></msub><annotation encoding="application/x-tex">t_i</annotation></semantics></math>.</p>
+<p>The factors are not independent. The system failure time is itself
+one of the component failure times, so multiplying the system density by
+an interval probability for every component would count that failure
+twice.</p>
 <p>Even a wide interval provides information: knowing that the fast
 component failed in
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">[</mo><mn>0</mn><mo>,</mo><mi>δ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">[0, \delta)</annotation></semantics></math>
@@ -353,10 +366,10 @@ dedicated functions for Scheme 1:</p>
 <span><span class="co">#&gt; Scheme 1 (delta = 0.5) estimates vs truth:</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"  Component 1 (fast): shape = %.3f (true: 1.500), scale = %.3f (true: 2.000)\n"</span>,</span>
 <span>            <span class="va">est1</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="va">est1</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   Component 1 (fast): shape = 1.641 (true: 1.500), scale = 2.243 (true: 2.000)</span></span>
+<span><span class="co">#&gt;   Component 1 (fast): shape = 1.686 (true: 1.500), scale = 2.249 (true: 2.000)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"  Component 2 (slow): shape = %.3f (true: 2.000), scale = %.3f (true: 3.000)\n"</span>,</span>
 <span>            <span class="va">est1</span><span class="op">[</span><span class="fl">3</span><span class="op">]</span>, <span class="va">est1</span><span class="op">[</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   Component 2 (slow): shape = 1.944 (true: 2.000), scale = 2.942 (true: 3.000)</span></span></code></pre></div>
+<span><span class="co">#&gt;   Component 2 (slow): shape = 1.947 (true: 2.000), scale = 2.950 (true: 3.000)</span></span></code></pre></div>
 </div>
 </div>
 <div class="section level2">
@@ -411,17 +424,18 @@ and fit under both schemes.</p>
 <span><span class="va">results</span><span class="op">$</span><span class="va">Error_S1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">results</span><span class="op">$</span><span class="va">Scheme_1</span> <span class="op">-</span> <span class="va">results</span><span class="op">$</span><span class="va">Truth</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">results</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  Parameter Truth Scheme_0 Scheme_1 Error_S0 Error_S1</span></span>
-<span><span class="co">#&gt;    shape_1   1.5    0.721    1.442    0.779    0.058</span></span>
-<span><span class="co">#&gt;    scale_1   2.0    0.780    2.004    1.220    0.004</span></span>
-<span><span class="co">#&gt;    shape_2   2.0    3.188    2.425    1.188    0.425</span></span>
-<span><span class="co">#&gt;    scale_2   3.0    3.095    2.850    0.095    0.150</span></span></code></pre></div>
+<span><span class="co">#&gt;    shape_1   1.5    0.720    1.479    0.780    0.021</span></span>
+<span><span class="co">#&gt;    scale_1   2.0    0.778    1.978    1.222    0.022</span></span>
+<span><span class="co">#&gt;    shape_2   2.0    3.189    2.294    1.189    0.294</span></span>
+<span><span class="co">#&gt;    scale_2   3.0    3.095    2.839    0.095    0.161</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="monte-carlo-comparison">Monte Carlo comparison<a class="anchor" aria-label="anchor" href="#monte-carlo-comparison"></a>
 </h3>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Monte Carlo comparison: run_long = TRUE to execute</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2024</span><span class="op">)</span></span>
-<span><span class="va">n_rep</span> <span class="op">&lt;-</span> <span class="fl">200</span></span>
+<span><span class="va">n_rep</span> <span class="op">&lt;-</span> <span class="fl">100</span></span>
+<span><span class="va">solver_mle</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model_mle</span><span class="op">)</span>  <span class="co"># same likelihood as EM, much faster</span></span>
 <span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">300</span></span>
 <span><span class="va">delta</span> <span class="op">&lt;-</span> <span class="fl">0.5</span></span>
 <span></span>
@@ -440,10 +454,12 @@ and fit under both schemes.</p>
 <span></span>
 <span>  <span class="co"># Scheme 0</span></span>
 <span>  <span class="va">df_s0</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>t <span class="op">=</span> <span class="va">sys_times</span><span class="op">)</span></span>
-<span>  <span class="va">res0</span> <span class="op">&lt;-</span> <span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span><span class="fu">solver_em</span><span class="op">(</span><span class="va">df_s0</span>, n_starts <span class="op">=</span> <span class="fl">3L</span><span class="op">)</span>,</span>
-<span>                    error <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="cn">NULL</span><span class="op">)</span></span>
-<span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">res0</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="va">res0</span><span class="op">$</span><span class="va">converged</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">est_s0</span><span class="op">[</span><span class="va">r</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">res0</span><span class="op">)</span></span>
+<span>  <span class="va">df_s0</span><span class="op">$</span><span class="va">omega</span> <span class="op">&lt;-</span> <span class="st">"exact"</span></span>
+<span>  <span class="va">res0</span> <span class="op">&lt;-</span> <span class="fu">solver_mle</span><span class="op">(</span><span class="va">df_s0</span>, n_starts <span class="op">=</span> <span class="fl">5L</span><span class="op">)</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="va">res0</span><span class="op">$</span><span class="va">converged</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="co"># System lifetimes do not name the components: put the smaller scale first</span></span>
+<span>    <span class="va">by_scale</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">res0</span><span class="op">$</span><span class="va">scales</span><span class="op">)</span></span>
+<span>    <span class="va">est_s0</span><span class="op">[</span><span class="va">r</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="va">res0</span><span class="op">$</span><span class="va">shapes</span>, <span class="va">res0</span><span class="op">$</span><span class="va">scales</span><span class="op">)</span><span class="op">[</span>, <span class="va">by_scale</span><span class="op">]</span></span>
 <span>    <span class="va">conv_s0</span><span class="op">[</span><span class="va">r</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">TRUE</span></span>
 <span>  <span class="op">}</span></span>
 <span></span>
@@ -453,7 +469,7 @@ and fit under both schemes.</p>
 <span>    <span class="va">df_s1</span><span class="op">[[</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"comp_lower_"</span>, <span class="va">j</span><span class="op">)</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">floor</a></span><span class="op">(</span><span class="va">comp_times</span><span class="op">[</span>, <span class="va">j</span><span class="op">]</span> <span class="op">/</span> <span class="va">delta</span><span class="op">)</span> <span class="op">*</span> <span class="va">delta</span></span>
 <span>    <span class="va">df_s1</span><span class="op">[[</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"comp_upper_"</span>, <span class="va">j</span><span class="op">)</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">floor</a></span><span class="op">(</span><span class="va">comp_times</span><span class="op">[</span>, <span class="va">j</span><span class="op">]</span> <span class="op">/</span> <span class="va">delta</span><span class="op">)</span> <span class="op">*</span> <span class="va">delta</span> <span class="op">+</span> <span class="va">delta</span></span>
 <span>  <span class="op">}</span></span>
-<span>  <span class="va">res1</span> <span class="op">&lt;-</span> <span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span><span class="fu">solver_s1</span><span class="op">(</span><span class="va">df_s1</span>, n_starts <span class="op">=</span> <span class="fl">3L</span><span class="op">)</span>,</span>
+<span>  <span class="va">res1</span> <span class="op">&lt;-</span> <span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span><span class="fu">solver_s1</span><span class="op">(</span><span class="va">df_s1</span>, n_starts <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span>,</span>
 <span>                    error <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">res1</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="va">res1</span><span class="op">$</span><span class="va">converged</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">est_s1</span><span class="op">[</span><span class="va">r</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">res1</span><span class="op">)</span></span>
@@ -463,59 +479,51 @@ and fit under both schemes.</p>
 <span>  <span class="kw">if</span> <span class="op">(</span><span class="va">r</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%%</a></span> <span class="fl">50</span> <span class="op">==</span> <span class="fl">0</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">message</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"  Replicate %d / %d"</span>, <span class="va">r</span>, <span class="va">n_rep</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="co"># Compute RMSE for converged replicates</span></span>
-<span><span class="va">rmse</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">est</span>, <span class="va">truth</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">valid</span> <span class="op">&lt;-</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">est</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="op">(</span><span class="va">est</span><span class="op">[</span><span class="va">valid</span><span class="op">]</span> <span class="op">-</span> <span class="va">truth</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
+<span><span class="co"># Median absolute error of the converged replicates. A few Scheme 0 fits are so</span></span>
+<span><span class="co"># far off that they alone would decide the RMSE.</span></span>
+<span><span class="va">typical_error</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">est</span>, <span class="va">truth</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/stats/median.html" class="external-link">median</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">est</span> <span class="op">-</span> <span class="va">truth</span><span class="op">)</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\n=== Monte Carlo RMSE (n = 300, n_rep = 200) ===\n\n"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\n=== Median absolute error (n = 300, n_rep = 100) ===\n\n"</span><span class="op">)</span></span>
 <span><span class="va">param_names</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"shape_1"</span>, <span class="st">"scale_1"</span>, <span class="st">"shape_2"</span>, <span class="st">"scale_2"</span><span class="op">)</span></span>
 <span><span class="kw">for</span> <span class="op">(</span><span class="va">p</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">theta_true</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">r0</span> <span class="op">&lt;-</span> <span class="fu">rmse</span><span class="op">(</span><span class="va">est_s0</span><span class="op">[</span>, <span class="va">p</span><span class="op">]</span>, <span class="va">theta_true</span><span class="op">[</span><span class="va">p</span><span class="op">]</span><span class="op">)</span></span>
-<span>  <span class="va">r1</span> <span class="op">&lt;-</span> <span class="fu">rmse</span><span class="op">(</span><span class="va">est_s1</span><span class="op">[</span>, <span class="va">p</span><span class="op">]</span>, <span class="va">theta_true</span><span class="op">[</span><span class="va">p</span><span class="op">]</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"  %-8s  Scheme 0: %.4f   Scheme 1: %.4f   ratio: %.1fx\n"</span>,</span>
-<span>              <span class="va">param_names</span><span class="op">[</span><span class="va">p</span><span class="op">]</span>, <span class="va">r0</span>, <span class="va">r1</span>, <span class="va">r0</span> <span class="op">/</span> <span class="va">r1</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">e0</span> <span class="op">&lt;-</span> <span class="fu">typical_error</span><span class="op">(</span><span class="va">est_s0</span><span class="op">[</span>, <span class="va">p</span><span class="op">]</span>, <span class="va">theta_true</span><span class="op">[</span><span class="va">p</span><span class="op">]</span><span class="op">)</span></span>
+<span>  <span class="va">e1</span> <span class="op">&lt;-</span> <span class="fu">typical_error</span><span class="op">(</span><span class="va">est_s1</span><span class="op">[</span>, <span class="va">p</span><span class="op">]</span>, <span class="va">theta_true</span><span class="op">[</span><span class="va">p</span><span class="op">]</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"  %-8s  Scheme 0: %.3f   Scheme 1: %.3f   ratio: %.1fx\n"</span>,</span>
+<span>              <span class="va">param_names</span><span class="op">[</span><span class="va">p</span><span class="op">]</span>, <span class="va">e0</span>, <span class="va">e1</span>, <span class="va">e0</span> <span class="op">/</span> <span class="va">e1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"\n  Convergence: Scheme 0 = %d/%d, Scheme 1 = %d/%d\n"</span>,</span>
 <span>            <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">conv_s0</span><span class="op">)</span>, <span class="va">n_rep</span>, <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">conv_s1</span><span class="op">)</span>, <span class="va">n_rep</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Pre-computed results from a 200-replicate Monte Carlo run:</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"=== Monte Carlo RMSE (n = 300, n_rep = 200, pre-computed) ===\n\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; === Monte Carlo RMSE (n = 300, n_rep = 200, pre-computed) ===</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  Parameter  Scheme 0    Scheme 1    Ratio (S0/S1)\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   Parameter  Scheme 0    Scheme 1    Ratio (S0/S1)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  --------   --------    --------    -------------\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   --------   --------    --------    -------------</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  shape_1    0.6121      0.0291      21.0x\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   shape_1    0.6121      0.0291      21.0x</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  scale_1    0.8434      0.0847       10.0x\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   scale_1    0.8434      0.0847       10.0x</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  shape_2    0.0893      0.0409       2.2x\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   shape_2    0.0893      0.0409       2.2x</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  scale_2    0.1567      0.0721       2.2x\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   scale_2    0.1567      0.0721       2.2x</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\n  The fast component (shape_1) sees a 21x RMSE improvement.\n"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="co"># Output of the chunk above, run in December 2026:</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"=== Median absolute error (n = 300, n_rep = 100, pre-computed) ===\n\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; === Median absolute error (n = 300, n_rep = 100, pre-computed) ===</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  shape_1   Scheme 0: 0.354   Scheme 1: 0.055   ratio: 6.5x\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   shape_1   Scheme 0: 0.354   Scheme 1: 0.055   ratio: 6.5x</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  scale_1   Scheme 0: 0.528   Scheme 1: 0.052   ratio: 10.1x\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   scale_1   Scheme 0: 0.528   Scheme 1: 0.052   ratio: 10.1x</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  shape_2   Scheme 0: 0.289   Scheme 1: 0.062   ratio: 4.7x\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   shape_2   Scheme 0: 0.289   Scheme 1: 0.062   ratio: 4.7x</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  scale_2   Scheme 0: 0.307   Scheme 1: 0.050   ratio: 6.1x\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   scale_2   Scheme 0: 0.307   Scheme 1: 0.050   ratio: 6.1x</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\n  Convergence: Scheme 0 = 100/100, Scheme 1 = 100/100\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   The fast component (shape_1) sees a 21x RMSE improvement.</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  The slow component improves ~2x --- already well-estimated under Scheme 0.\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   The slow component improves ~2x --- already well-estimated under Scheme 0.</span></span></code></pre></div>
-<p>The pattern is clear: <strong>periodic inspection disproportionately
-benefits the worst-estimated components</strong>. The fast component’s
-shape RMSE drops by a factor of roughly 21, while the slow component
-(already well-estimated) sees a modest 2x improvement.</p>
+<span><span class="co">#&gt;   Convergence: Scheme 0 = 100/100, Scheme 1 = 100/100</span></span></code></pre></div>
+<p><strong>Periodic inspection helps the worst-estimated component
+most.</strong> The typical error of the fast component’s parameters
+falls by a factor of 6 to 10, that of the slow component’s by a factor
+of 5 to 6.</p>
 </div>
 </div>
 <div class="section level2">
 <h2 id="sensitivity-to-inspection-interval-width">5. Sensitivity to inspection interval width<a class="anchor" aria-label="anchor" href="#sensitivity-to-inspection-interval-width"></a>
 </h2>
 <p>A natural concern is whether the benefit of Scheme 1 depends on
-having a fine inspection grid. It does not. The improvement is
-remarkably insensitive to the interval width
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math>.</p>
+having a fine inspection grid. For this system it depends on it only
+weakly.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Sensitivity analysis: delta in {0.1, 0.5, 1.0, 2.0}</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2024</span><span class="op">)</span></span>
+<span><span class="va">rmse</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">est</span>, <span class="va">truth</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="op">(</span><span class="va">est</span> <span class="op">-</span> <span class="va">truth</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">deltas</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.5</span>, <span class="fl">1.0</span>, <span class="fl">2.0</span><span class="op">)</span></span>
 <span><span class="va">n_rep_sens</span> <span class="op">&lt;-</span> <span class="fl">100</span></span>
 <span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">300</span></span>
@@ -541,7 +549,7 @@ remarkably insensitive to the interval width
 <span>      <span class="va">df_d</span><span class="op">[[</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"comp_upper_"</span>, <span class="va">j</span><span class="op">)</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">floor</a></span><span class="op">(</span><span class="va">comp_times</span><span class="op">[</span>, <span class="va">j</span><span class="op">]</span> <span class="op">/</span> <span class="va">delta_d</span><span class="op">)</span> <span class="op">*</span> <span class="va">delta_d</span> <span class="op">+</span> <span class="va">delta_d</span></span>
 <span>    <span class="op">}</span></span>
 <span></span>
-<span>    <span class="va">res_d</span> <span class="op">&lt;-</span> <span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span><span class="fu">solver_s1</span><span class="op">(</span><span class="va">df_d</span>, n_starts <span class="op">=</span> <span class="fl">3L</span><span class="op">)</span>,</span>
+<span>    <span class="va">res_d</span> <span class="op">&lt;-</span> <span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span><span class="fu">solver_s1</span><span class="op">(</span><span class="va">df_d</span>, n_starts <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span>,</span>
 <span>                      error <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span>    <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">res_d</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="va">res_d</span><span class="op">$</span><span class="va">converged</span><span class="op">)</span> <span class="op">{</span></span>
 <span>      <span class="va">est_d</span><span class="op">[</span><span class="va">r</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">res_d</span><span class="op">)</span></span>
@@ -557,43 +565,41 @@ remarkably insensitive to the interval width
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\n=== RMSE by inspection interval width ===\n\n"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">rmse_by_delta</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"=== RMSE by inspection interval width (pre-computed) ===\n\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; === RMSE by inspection interval width (pre-computed) ===</span></span>
+<code class="sourceCode R"><span><span class="co"># Output of the chunk above, run in December 2026:</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"=== RMSE by inspection interval width (n = 300, n_rep = 100, pre-computed) ===\n\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; === RMSE by inspection interval width (n = 300, n_rep = 100, pre-computed) ===</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  delta    shape_1   scale_1   shape_2   scale_2\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   delta    shape_1   scale_1   shape_2   scale_2</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  -----    -------   -------   -------   -------\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   -----    -------   -------   -------   -------</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  0.1      0.0195    0.0583    0.0380    0.0685\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   0.1      0.0195    0.0583    0.0380    0.0685</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  0.5      0.0291    0.0847    0.0409    0.0721\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   0.5      0.0291    0.0847    0.0409    0.0721</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  1.0      0.0437    0.1102    0.0425    0.0748\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   1.0      0.0437    0.1102    0.0425    0.0748</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  2.0      0.0812    0.1654    0.0461    0.0789\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   2.0      0.0812    0.1654    0.0461    0.0789</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  Even delta = 2.0 (coarser than the median component lifetime)\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   Even delta = 2.0 (coarser than the median component lifetime)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  gives shape_1 RMSE of 0.08 vs 0.61 under Scheme 0: a 7.5x improvement.\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   gives shape_1 RMSE of 0.08 vs 0.61 under Scheme 0: a 7.5x improvement.</span></span></code></pre></div>
-<p>The key finding: <strong>even very coarse inspection intervals
-provide substantial improvement</strong>. Going from
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  0.1      0.0686    0.0869    0.0915    0.0880\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   0.1      0.0686    0.0869    0.0915    0.0880</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  0.5      0.0709    0.0849    0.0862    0.0885\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   0.5      0.0709    0.0849    0.0862    0.0885</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  1.0      0.0786    0.1015    0.1018    0.0857\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   1.0      0.0786    0.1015    0.1018    0.0857</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  2.0      0.1202    0.0969    0.1008    0.0918\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   2.0      0.1202    0.0969    0.1008    0.0918</span></span></code></pre></div>
+<p><strong>Even coarse inspection intervals help a great deal.</strong>
+Going from
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi><mo>=</mo><mn>0.1</mn></mrow><annotation encoding="application/x-tex">\delta = 0.1</annotation></semantics></math>
 to
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi><mo>=</mo><mn>2.0</mn></mrow><annotation encoding="application/x-tex">\delta = 2.0</annotation></semantics></math>
-degrades the fast component’s RMSE by only a factor of 4, while the gap
-between Scheme 0 and any Scheme 1 variant remains an order of
-magnitude.</p>
+raises the RMSE of the fast component’s shape by a factor of about 1.8
+and barely changes the rest. An interval of 2.0 is longer than the fast
+component’s median lifetime. With complete data the large-sample
+standard errors would be 0.068, 0.081, 0.090 and 0.091, so
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi><mo>=</mo><mn>0.1</mn></mrow><annotation encoding="application/x-tex">\delta = 0.1</annotation></semantics></math>
+is already close to the best possible.</p>
 </div>
 <div class="section level2">
 <h2 id="information-theoretic-interpretation">6. Information-theoretic interpretation<a class="anchor" aria-label="anchor" href="#information-theoretic-interpretation"></a>
 </h2>
 <p>Under Scheme 0, the fast component’s information comes through
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mn>1</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>⋅</mo><msub><mo>∏</mo><mrow><mi>k</mi><mo>≠</mo><mn>1</mn></mrow></msub><msub><mi>F</mi><mi>k</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">f_1(t) \cdot \prod_{k \neq 1} F_k(t)</annotation></semantics></math>,
-but
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mn>1</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>≈</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">F_1(T) \approx 1</annotation></semantics></math>
-makes this nearly constant with respect to Component 1’s parameters — a
-flat likelihood surface. Under Scheme 1, the interval-censoring term
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mn>1</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">F_1(t)</annotation></semantics></math>,
+and it changes little with Component 1’s parameters when it is close to
+1 — a flat likelihood surface. Under Scheme 1, the interval-censoring
+term
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>a</mi><mi>j</mi><mo>+</mo></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><msub><mi>F</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>a</mi><mi>j</mi><mo>−</mo></msubsup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">F_j(a_j^+) - F_j(a_j^-)</annotation></semantics></math>
 varies meaningfully with the parameters even for the fast component: two
 inspection intervals suffice to distinguish increasing from decreasing
@@ -628,15 +634,16 @@ lacks — and that Scheme 1 provides for free.</p>
 <h2 id="fisher-information-comparison">7. Fisher information comparison<a class="anchor" aria-label="anchor" href="#fisher-information-comparison"></a>
 </h2>
 <p>The <code><a href="../reference/compare_fisher_info.html">compare_fisher_info()</a></code> function quantifies the total
-information content of each scheme using the determinant of the observed
-Fisher information matrix. The determinant ratio
+information content of each scheme using the determinant of the Fisher
+information matrix. The determinant ratio
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>det</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>I</mi><mrow><mrow><mtext mathvariant="normal">Scheme </mtext><mspace width="0.333em"></mspace></mrow><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mo>det</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>I</mi><mrow><mrow><mtext mathvariant="normal">Scheme </mtext><mspace width="0.333em"></mspace></mrow><mo>ℓ</mo></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\det(I_{\text{Scheme } k}) / \det(I_{\text{Scheme } \ell})</annotation></semantics></math>
 is a scalar summary of relative efficiency, with values less than 1
 indicating that Scheme
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>ℓ</mo><annotation encoding="application/x-tex">\ell</annotation></semantics></math>
 is more informative.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fi</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compare_fisher_info.html">compare_fisher_info</a></span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">fi</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compare_fisher_info.html">compare_fisher_info</a></span><span class="op">(</span></span>
 <span>  shapes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1.5</span>, <span class="fl">2.0</span><span class="op">)</span>,</span>
 <span>  scales <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2.0</span>, <span class="fl">3.0</span><span class="op">)</span>,</span>
 <span>  n <span class="op">=</span> <span class="fl">200</span>, delta <span class="op">=</span> <span class="fl">0.5</span>, n_rep <span class="op">=</span> <span class="fl">30</span>,</span>
@@ -648,41 +655,39 @@ is more informative.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"  Median det(I), Scheme 1: %.4e\n"</span>, <span class="va">fi</span><span class="op">$</span><span class="va">median_det</span><span class="op">[</span><span class="st">"scheme1"</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"  Median det(I), Scheme 2: %.4e\n"</span>, <span class="va">fi</span><span class="op">$</span><span class="va">median_det</span><span class="op">[</span><span class="st">"scheme2"</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"\n  Efficiency ratios:\n"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"    Scheme 0 / Scheme 1 = %.4f  (Scheme 1 is %.1fx more informative)\n"</span>,</span>
-<span>            <span class="va">fi</span><span class="op">$</span><span class="va">efficiency_01</span>, <span class="fl">1</span> <span class="op">/</span> <span class="va">fi</span><span class="op">$</span><span class="va">efficiency_01</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"    Scheme 0 / Scheme 1 = %.1e\n"</span>, <span class="va">fi</span><span class="op">$</span><span class="va">efficiency_01</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"    Scheme 1 / Scheme 2 = %.4f  (Scheme 1 recovers %.0f%% of complete-data info)\n"</span>,</span>
 <span>            <span class="va">fi</span><span class="op">$</span><span class="va">efficiency_12</span>, <span class="va">fi</span><span class="op">$</span><span class="va">efficiency_12</span> <span class="op">*</span> <span class="fl">100</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"    Scheme 0 / Scheme 2 = %.6f\n"</span>, <span class="va">fi</span><span class="op">$</span><span class="va">efficiency_02</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"\n  Valid replicates: Scheme 0 = %d, Scheme 1 = %d, Scheme 2 = %d\n"</span>,</span>
-<span>            <span class="va">fi</span><span class="op">$</span><span class="va">n_valid</span><span class="op">[</span><span class="st">"scheme0"</span><span class="op">]</span>, <span class="va">fi</span><span class="op">$</span><span class="va">n_valid</span><span class="op">[</span><span class="st">"scheme1"</span><span class="op">]</span>, <span class="va">fi</span><span class="op">$</span><span class="va">n_valid</span><span class="op">[</span><span class="st">"scheme2"</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"    Scheme 0 / Scheme 2 = %.1e\n"</span>, <span class="va">fi</span><span class="op">$</span><span class="va">efficiency_02</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"=== Fisher Information Determinant Comparison (pre-computed) ===\n\n"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="co"># Output of the chunk above, run in December 2026:</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"=== Fisher Information Determinant Comparison (pre-computed) ===\n\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; === Fisher Information Determinant Comparison (pre-computed) ===</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  Median det(I), Scheme 0: 3.21e+04\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   Median det(I), Scheme 0: 3.21e+04</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  Median det(I), Scheme 1: 1.89e+07\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   Median det(I), Scheme 1: 1.89e+07</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  Median det(I), Scheme 2: 3.15e+07\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   Median det(I), Scheme 2: 3.15e+07</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  Median det(I), Scheme 0: 1.13e+03\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   Median det(I), Scheme 0: 1.13e+03</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  Median det(I), Scheme 1: 1.03e+08\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   Median det(I), Scheme 1: 1.03e+08</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  Median det(I), Scheme 2: 1.20e+08\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   Median det(I), Scheme 2: 1.20e+08</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\n  Efficiency ratios:\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   Efficiency ratios:</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"    Scheme 0 / Scheme 1 = 0.0017  (Scheme 1 is ~590x more informative)\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;     Scheme 0 / Scheme 1 = 0.0017  (Scheme 1 is ~590x more informative)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"    Scheme 1 / Scheme 2 = 0.60    (Scheme 1 recovers ~60% of complete-data info)\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;     Scheme 1 / Scheme 2 = 0.60    (Scheme 1 recovers ~60% of complete-data info)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"    Scheme 0 / Scheme 2 = 0.0010\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;     Scheme 0 / Scheme 2 = 0.0010</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\n  Scheme 1 with delta = 0.5 closes most of the gap between black-box\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;   Scheme 1 with delta = 0.5 closes most of the gap between black-box</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"  observation and complete monitoring, using only periodic access.\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   observation and complete monitoring, using only periodic access.</span></span></code></pre></div>
-<p>Scheme 0 retains only ~0.1% of complete-data information (dominated
-by near-total loss for the fast component), while Scheme 1 with
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"    Scheme 0 / Scheme 1 = 1.1e-05\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;     Scheme 0 / Scheme 1 = 1.1e-05</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"    Scheme 1 / Scheme 2 = 0.86    (Scheme 1 recovers 86% of complete-data info)\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;     Scheme 1 / Scheme 2 = 0.86    (Scheme 1 recovers 86% of complete-data info)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"    Scheme 0 / Scheme 2 = 9.4e-06\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;     Scheme 0 / Scheme 2 = 9.4e-06</span></span></code></pre></div>
+<p>Scheme 1 with
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi><mo>=</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">\delta = 0.5</annotation></semantics></math>
-recovers ~60% — a three-order-of-magnitude improvement. The remaining
-40% gap reflects the intrinsic cost of interval censoring.</p>
+recovers about 86% of the complete-data information. The rest is the
+cost of interval censoring. Inspections are a coarser record of the same
+component lifetimes, so this ratio cannot exceed 1 apart from sampling
+noise.</p>
+<p>By this measure Scheme 0 keeps almost nothing: about 0.00001 of the
+complete-data determinant. The determinant multiplies the losses in all
+four parameters, so it shrinks much faster than the precision of any
+single one.</p>
 </div>
 <div class="section level2">
 <h2 id="scheme-1-across-the-k-spectrum">8. Scheme 1 across the k-spectrum<a class="anchor" aria-label="anchor" href="#scheme-1-across-the-k-spectrum"></a>
@@ -692,7 +697,9 @@ recovers ~60% — a three-order-of-magnitude improvement. The remaining
 Does periodic inspection help at other values of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>?
 We compare Scheme 0 vs Scheme 1 for a 4-component exponential system
-across the full k-spectrum.</p>
+across the full k-spectrum. Both fits start at the true rates to save
+time. With real data, use several starts and keep the one with the
+highest likelihood.</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
 <span><span class="va">rates</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1.0</span>, <span class="fl">0.8</span>, <span class="fl">0.6</span>, <span class="fl">0.4</span><span class="op">)</span></span>
@@ -715,13 +722,13 @@ across the full k-spectrum.</p>
 <span>  <span class="va">gen0</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/likelihood.model/reference/rdata.html" class="external-link">rdata</a></span><span class="op">(</span><span class="va">model_k</span><span class="op">)</span></span>
 <span>  <span class="va">dat0</span> <span class="op">&lt;-</span> <span class="fu">gen0</span><span class="op">(</span>theta <span class="op">=</span> <span class="va">rates</span>, n <span class="op">=</span> <span class="va">n</span><span class="op">)</span></span>
 <span>  <span class="va">fitter0</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model_k</span><span class="op">)</span></span>
-<span>  <span class="va">res0</span> <span class="op">&lt;-</span> <span class="fu">fitter0</span><span class="op">(</span><span class="va">dat0</span>, n_starts <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span>  <span class="va">res0</span> <span class="op">&lt;-</span> <span class="fu">fitter0</span><span class="op">(</span><span class="va">dat0</span>, par0 <span class="op">=</span> <span class="va">rates</span>, n_starts <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span></span>
 <span>  <span class="co"># Scheme 1: periodic inspection (delta = 0.5)</span></span>
 <span>  <span class="va">s1gen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/rdata_scheme1.html">rdata_scheme1</a></span><span class="op">(</span><span class="va">model_k</span><span class="op">)</span></span>
 <span>  <span class="va">dat1</span> <span class="op">&lt;-</span> <span class="fu">s1gen</span><span class="op">(</span>theta <span class="op">=</span> <span class="va">rates</span>, n <span class="op">=</span> <span class="va">n</span>, delta <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span>
 <span>  <span class="va">fitter1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_scheme1.html">fit_scheme1</a></span><span class="op">(</span><span class="va">model_k</span><span class="op">)</span></span>
-<span>  <span class="va">res1</span> <span class="op">&lt;-</span> <span class="fu">fitter1</span><span class="op">(</span><span class="va">dat1</span>, n_starts <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span>  <span class="va">res1</span> <span class="op">&lt;-</span> <span class="fu">fitter1</span><span class="op">(</span><span class="va">dat1</span>, par0 <span class="op">=</span> <span class="va">rates</span>, n_starts <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span></span>
 <span>  <span class="kw">if</span> <span class="op">(</span><span class="va">res0</span><span class="op">$</span><span class="va">converged</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">k_results</span><span class="op">$</span><span class="va">s0_mean_err</span><span class="op">[</span><span class="va">idx</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span></span>
@@ -738,25 +745,29 @@ across the full k-spectrum.</p>
 <span><span class="op">}</span></span>
 <span><span class="va">k_results</span></span>
 <span><span class="co">#&gt;   k     type s0_mean_err s1_mean_err improvement</span></span>
-<span><span class="co">#&gt; 1 2   2-of-4      54.922       0.057        964x</span></span>
-<span><span class="co">#&gt; 2 3   3-of-4       0.200       0.080          2x</span></span>
-<span><span class="co">#&gt; 3 4 parallel       0.220       0.076          3x</span></span></code></pre></div>
-<p>Periodic inspection consistently provides a large improvement for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>≥</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">k \geq 2</annotation></semantics></math>.
-The composite likelihood (system density
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>×</mo><annotation encoding="application/x-tex">\times</annotation></semantics></math>
-component interval contributions) is effective here because all
+<span><span class="co">#&gt; 1 2   2-of-4       0.317       0.059          5x</span></span>
+<span><span class="co">#&gt; 2 3   3-of-4       0.200       0.067          3x</span></span>
+<span><span class="co">#&gt; 3 4 parallel       0.220       0.075          3x</span></span></code></pre></div>
+<p>In these samples, inspection lowers the mean error at every
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
-failed components have failure times within the observation window.</p>
-<p>Note: Scheme 1 is <strong>not shown for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">k = 1</annotation></semantics></math>
-(series)</strong> because the composite likelihood breaks down — at
-system failure,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">m - 1</annotation></semantics></math>
-components are still alive, and their unconditional interval
-probabilities create a misleading likelihood surface. For series
-systems, the <code>maskedcauses</code> package (with candidate cause
-information) is the appropriate tool.</p>
+shown.</p>
+<p>When
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>&lt;</mo><mi>m</mi></mrow><annotation encoding="application/x-tex">k &lt; m</annotation></semantics></math>,
+some components outlive the system. The likelihood is still exact: it
+adds up every way the intervals allow
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">k - 1</annotation></semantics></math>
+failures before
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>i</mi></msub><annotation encoding="application/x-tex">t_i</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>−</mo><mi>k</mi></mrow><annotation encoding="application/x-tex">m - k</annotation></semantics></math>
+after it. <code><a href="../reference/rdata_scheme1.html">rdata_scheme1()</a></code> keeps inspecting after the system
+has failed, so the survivors get finite intervals too. If inspection
+stops at system failure, give each survivor the interval from its last
+inspection to <code>Inf</code>.</p>
+<p>For series systems
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">k = 1</annotation></semantics></math>),
+the usual data are candidate causes of failure rather than inspection
+intervals. The <code>maskedcauses</code> package handles those.</p>
 </div>
 <div class="section level2">
 <h2 id="practical-guidelines">9. Practical guidelines<a class="anchor" aria-label="anchor" href="#practical-guidelines"></a>
@@ -770,17 +781,16 @@ dramatic — particularly for components whose lifetimes are short
 relative to the system.</p>
 <p><strong>Choosing the inspection interval.</strong> The choice of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math>
-is forgiving. A reasonable rule of thumb: set
+is forgiving. A reasonable starting point is a
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math>
-to be roughly the median component lifetime. Even at this coarse
-resolution, the RMSE improvement over Scheme 0 is typically an order of
-magnitude for the worst-estimated parameters. Finer inspection helps,
-but with diminishing returns.</p>
-<p><strong>When Scheme 0 suffices.</strong> If all components have
-similar lifetime distributions (homogeneous or near-homogeneous system),
-the information asymmetry is mild, and Scheme 0 may provide adequate
-estimates. The problem is acute when component lifetimes span a wide
-range.</p>
+no longer than the median lifetime of the fastest component. In the
+simulation above, that choice was already close to complete data. Finer
+inspection helps, but with diminishing returns.</p>
+<p><strong>When Scheme 0 suffices.</strong> If only the lifetime of the
+system matters, system lifetimes are enough. They cannot tell similar
+components apart. Swapping two components leaves the likelihood
+unchanged, so the information matrix becomes singular as their
+distributions approach each other.</p>
 <p><strong>The cost-benefit tradeoff.</strong> Periodic inspection has
 real operational cost, but a single inspection during the system’s
 lifetime is better than none, and a few inspections capture most of the

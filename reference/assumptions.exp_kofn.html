@@ -9,7 +9,7 @@ exponential k-out-of-n likelihood model."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">kofn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -79,9 +79,11 @@ exponential k-out-of-n likelihood model.</p>
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="kofn.html">kofn</a></span><span class="op">(</span>k <span class="op">=</span> <span class="fl">3</span>, m <span class="op">=</span> <span class="fl">3</span>, component <span class="op">=</span> <span class="fu"><a href="https://queelius.github.io/flexhaz/reference/dfr_exponential.html" class="external-link">dfr_exponential</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in dfr_exponential():</span> could not find function "dfr_exponential"</span>
 <span class="r-in"><span><span class="fu"><a href="https://queelius.github.io/likelihood.model/reference/assumptions.html" class="external-link">assumptions</a></span><span class="op">(</span><span class="va">model</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'model' not found</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "independent component lifetimes"             </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2] "exponential component lifetime distributions"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3] "3-out-of-3 system structure"                 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [4] "i.i.d. system observations"                  </span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

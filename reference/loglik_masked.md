@@ -40,6 +40,10 @@ cause-of-failure likelihood \\\sum\_{j \in C_i} w_j(t_i)\\. For parallel
 systems (`k = m`), the candidate set must be `{1, ..., m}` and the
 likelihood equals the system density.
 
+Rows must be `"exact"` or `"right"`. A right-censored row contributes
+the system survival probability. Left- and interval-censored rows are an
+error.
+
 The function uses the exponential or Weibull distribution functions
 directly (not the IE expansion), so it works for any family supported by
 [`parse_params`](https://queelius.github.io/kofn/reference/parse_params.md).
@@ -49,9 +53,7 @@ directly (not the IE expansion), so it works for any family supported by
 ``` r
 # 2-out-of-4 system with candidate failed sets
 model <- kofn(k = 2, m = 4, component = dfr_exponential())
-#> Error in dfr_exponential(): could not find function "dfr_exponential"
 ll <- loglik_masked(model)
-#> Error: object 'model' not found
 
 # Manually construct masked data: k=2 failed, C = {1,2,3}
 df <- data.frame(
@@ -59,5 +61,5 @@ df <- data.frame(
   c1 = TRUE, c2 = TRUE, c3 = TRUE, c4 = FALSE
 )
 ll(df, c(1, 0.8, 0.6, 0.4))
-#> Error in ll(df, c(1, 0.8, 0.6, 0.4)): could not find function "ll"
+#> [1] -1.782852
 ```

@@ -39,12 +39,9 @@ the algebraic.dist generics `density`, `surv`, and `cdf`.
 
 ``` r
 model <- kofn(k = 3, m = 3, component = dfr_exponential())
-#> Error in dfr_exponential(): could not find function "dfr_exponential"
 ll <- loglik(model)
-#> Error: object 'model' not found
 set.seed(1)
 df <- rdata(model)(c(1, 2, 3), n = 30)
-#> Error: object 'model' not found
 ll(df, c(1, 2, 3))
-#> Error in ll(df, c(1, 2, 3)): could not find function "ll"
+#> [1] -31.72767
 ```

@@ -23,8 +23,6 @@
 <url><loc>https://queelius.github.io/kofn/reference/fit.exp_kofn.html</loc></url>
 <url><loc>https://queelius.github.io/kofn/reference/fit.wei_kofn.html</loc></url>
 <url><loc>https://queelius.github.io/kofn/reference/fit_scheme1.html</loc></url>
-<url><loc>https://queelius.github.io/kofn/reference/hess_loglik.exp_kofn.html</loc></url>
-<url><loc>https://queelius.github.io/kofn/reference/hess_loglik.wei_kofn.html</loc></url>
 <url><loc>https://queelius.github.io/kofn/reference/ie_expand.html</loc></url>
 <url><loc>https://queelius.github.io/kofn/reference/index.html</loc></url>
 <url><loc>https://queelius.github.io/kofn/reference/is_kofn.html</loc></url>
@@ -49,8 +47,6 @@
 <url><loc>https://queelius.github.io/kofn/reference/rdata_scheme1.html</loc></url>
 <url><loc>https://queelius.github.io/kofn/reference/reexports.html</loc></url>
 <url><loc>https://queelius.github.io/kofn/reference/safe_hessian_det.html</loc></url>
-<url><loc>https://queelius.github.io/kofn/reference/score.exp_kofn.html</loc></url>
-<url><loc>https://queelius.github.io/kofn/reference/score.wei_kofn.html</loc></url>
 <url><loc>https://queelius.github.io/kofn/reference/solve_mle.html</loc></url>
 <url><loc>https://queelius.github.io/kofn/reference/trunc_log_moment_vec.html</loc></url>
 <url><loc>https://queelius.github.io/kofn/reference/trunc_pow_moment.html</loc></url>
@@ -58,7 +54,7 @@
 <url><loc>https://queelius.github.io/kofn/reference/w_j_exact.html</loc></url>
 <url><loc>https://queelius.github.io/kofn/reference/w_j_integral.html</loc></url>
 <url><loc>https://queelius.github.io/kofn/reference/weibull_S_sys.html</loc></url>
-<url><loc>https://queelius.github.io/kofn/reference/weibull_f_sys.html</loc></url>
-<url><loc>https://queelius.github.io/kofn/reference/weibull_w_j.html</loc></url>
+<url><loc>https://queelius.github.io/kofn/reference/weibull_log_f_sys.html</loc></url>
+<url><loc>https://queelius.github.io/kofn/reference/weibull_log_w.html</loc></url>
 </urlset>
 

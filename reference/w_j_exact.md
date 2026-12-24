@@ -1,6 +1,7 @@
-# Compute w_j(t) = f_j(t) \* prod_i != j F_i(t) for exponential components
+# Component weight for exponential parallel systems
 
-For component j with rate \\\lambda_j\\ and other rates
+Computes the contribution of component j to the parallel system density
+at time t. For component j with rate \\\lambda_j\\ and other rates
 \\\lambda\_{-j}\\: \$\$w_j(t) = \lambda_j e^{-\lambda_j t} \prod\_{i
 \neq j} (1 - e^{-\lambda_i t})\$\$
 

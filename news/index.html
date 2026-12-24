@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">kofn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,7 +46,57 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="0.4.0" id="kofn-040">kofn 0.4.0<a class="anchor" aria-label="anchor" href="#kofn-040"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.5.0" id="kofn-050">kofn 0.5.0<a class="anchor" aria-label="anchor" href="#kofn-050"></a></h2>
+<p>This version corrects results. Refit any model that uses periodic inspection, censored data with <code>method = "em"</code>, two-component series systems or Weibull components. It needs <code>dist.structure</code> 0.6.0, <code>compositional.mle</code> 2.1.0, <code>likelihood.model</code> 1.1.0, <code>algebraic.mle</code> 2.1.0, <code>algebraic.dist</code> 1.1.0 and <code>flexhaz</code> 0.6.0, which correct errors of their own.</p>
+<div class="section level3">
+<h3 id="fitting-0-5-0">Fitting<a class="anchor" aria-label="anchor" href="#fitting-0-5-0"></a></h3>
+<ul><li>Fits no longer depend on the unit of time. <code><a href="../reference/solve_mle.html">solve_mle()</a></code> now searches over the logarithms of the parameters. Weibull fits in seconds instead of hours could stop early, or end at a different maximum.</li>
+<li>
+<code>converged</code> is now <code>FALSE</code>, with a warning, when the search ends where some parameter no longer matters. A default Weibull fit with one start could report <code>converged = TRUE</code> with one scale at 1e-10. That component then had no effect on the likelihood, and a better maximum existed.</li>
+<li>The default starting values of Weibull fits are now the best fit with all components equal, with the scales then spread out. Those of exponential fits now depend on <code>k</code>. They used to suit only parallel systems.</li>
+<li>
+<code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> with <code>method = "em"</code> now reports <code>converged = TRUE</code> only at a maximum. It used to look only at how fast the log-likelihood was changing. <code>tol</code> is now the change per observation.</li>
+<li>
+<code><a href="../reference/solve_mle.html">solve_mle()</a></code> now stops when the likelihood is zero at every starting value. It used to return a result with a log-likelihood of about -1e308.</li>
+<li>Standard errors, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> and <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> are now correct when <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> or <code><a href="../reference/solve_mle.html">solve_mle()</a></code> uses its Nelder-Mead fallback. The fallback fits on the log scale. The estimate was converted back but its covariance was not. This affected many ordinary fits, so refit any model whose standard errors matter.</li>
+<li>
+<code><a href="https://queelius.github.io/likelihood.model/reference/score.html" class="external-link">score()</a></code> and <code><a href="https://queelius.github.io/likelihood.model/reference/hess_loglik.html" class="external-link">hess_loglik()</a></code> now come from <code>likelihood.model</code>, whose numerical derivatives suit the size of each parameter. They used a fixed step and returned <code>NaN</code> for rates near 1e-6.</li>
+<li>The help page of the Weibull <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> method now says that the likelihood of exact lifetimes has no upper limit when there are two or more components. The estimate is the highest local maximum found, so use several starts.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="likelihoods-0-5-0">Likelihoods<a class="anchor" aria-label="anchor" href="#likelihoods-0-5-0"></a></h3>
+<ul><li>The likelihood of a two-component series system (<code>k = 1</code>, <code>m = 2</code>) with exact failure times was wrong, because <code>dist.structure</code> up to 0.5.1 returned a wrong density for it. Estimates were wrong too: in one simulated example the fitted rates added up to 4.22 instead of 2.74. Other values of <code>k</code> and <code>m</code> were correct.</li>
+<li>
+<code><a href="../reference/loglik_scheme1.html">loglik_scheme1()</a></code> and <code><a href="../reference/fit_scheme1.html">fit_scheme1()</a></code> now use the exact joint likelihood of the system failure time and the inspection intervals, for every <code>k</code>. The old version multiplied the system density by an interval probability for every component, which counted the last failure twice. Estimates were still consistent, but standard errors were too small: in one simulation, 95% intervals for the slower of two exponential components covered the truth 86% of the time. Refit any periodic inspection data.</li>
+<li>
+<code><a href="../reference/loglik_scheme1.html">loglik_scheme1()</a></code> and <code><a href="../reference/fit_scheme1.html">fit_scheme1()</a></code> now stop, and name the row, when the intervals of a row cannot occur with a system failure at <code>t</code>. An example is a parallel system with a component that was still working after <code>t</code>.</li>
+<li>
+<code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> with <code>method = "em"</code> now stops when a row is censored. It used to treat the censoring time as a failure time, which gave wrong estimates with no warning. Refit censored data with <code>method = "mle"</code>.</li>
+<li>
+<code><a href="../reference/loglik_masked.html">loglik_masked()</a></code> now stops on left- and interval-censored rows. It used to skip them, so they had no effect on the result. <code><a href="../reference/rdata_masked.html">rdata_masked()</a></code> now keeps the upper bound of interval-censored rows.</li>
+<li>
+<code><a href="https://queelius.github.io/likelihood.model/reference/loglik.html" class="external-link">loglik()</a></code> and <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> for exponential components now stop on an unknown observation type or a missing <code>omega</code> column. The parallel model used to skip such rows. With no <code>omega</code> column, <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> returned its starting values.</li>
+<li>Right-censored rows of parallel systems keep their likelihood when the survival probability is below about 1e-16. It used to round to zero, which made the log-likelihood <code>-Inf</code>.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="observation-schemes-and-fisher-information-0-5-0">Observation schemes and Fisher information<a class="anchor" aria-label="anchor" href="#observation-schemes-and-fisher-information-0-5-0"></a></h3>
+<ul><li>
+<code><a href="../reference/observe_periodic.html">observe_periodic()</a></code> now ends the last interval at <code>tau</code>. When <code>tau</code> was not a multiple of <code>delta</code>, the upper bound could lie past the end of the study. Repeat simulations that used such a schedule. A failure exactly at <code>tau</code> could also get an interval of almost no width when <code>delta</code> is a decimal such as 0.3.</li>
+<li>
+<code><a href="../reference/compare_fisher_info.html">compare_fisher_info()</a></code> used the wrong inspection likelihood too, so Scheme 1 could appear to carry more information than complete data. Recompute any result that uses <code>scheme1_det</code>, <code>efficiency_01</code> or <code>efficiency_12</code>.</li>
+<li>
+<code><a href="../reference/compare_fisher_info.html">compare_fisher_info()</a></code> now integrates the expected information of system lifetimes (Scheme 0). It used to simulate samples and drop those whose information matrix was not positive definite, which made Scheme 0 look better than it is: 37 times better in the example of the periodic inspection vignette. <code>scheme0_det</code> is now the same for every replicate.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="vignettes-and-stored-results-0-5-0">Vignettes and stored results<a class="anchor" aria-label="anchor" href="#vignettes-and-stored-results-0-5-0"></a></h3>
+<ul><li>The numbers in the vignettes and in <code>inst/precomputed</code> that depend on the inspection likelihood have been recomputed. <code>inst/precomputed/README.md</code> says where each file comes from and which numbers have not been checked. Two files that were wrong for another reason are gone.</li>
+<li>The Weibull vignette said that EM recovers shapes up to 24 times better than direct maximization. That came from an older solver. Both now reach the same maximum.</li>
+<li>The exponential vignette divided the likelihood of left- and interval-censored lifetimes by a probability that does not belong there. The code was right.</li>
+<li>The ecosystem vignette used a series system, whose lifetimes determine only the sum of the rates. It now uses a parallel system.</li>
+</ul></div>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.4.0" id="kofn-040">kofn 0.4.0<a class="anchor" aria-label="anchor" href="#kofn-040"></a></h2><p class="text-muted">CRAN release: 2026-06-19</p>
 <div class="section level3">
 <h3 id="breaking-changes-0-4-0">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-0-4-0"></a></h3>
 <p>The <code><a href="../reference/kofn.html">kofn()</a></code> constructor now takes a <code>component</code> argument (a <code>dfr_dist</code> prototype from <code>flexhaz</code>) instead of a stringy <code>family</code> argument:</p>
@@ -78,6 +128,12 @@
 <div class="section level3">
 <h3 id="dependencies-0-4-0">Dependencies<a class="anchor" aria-label="anchor" href="#dependencies-0-4-0"></a></h3>
 <ul><li>Added <code>flexhaz</code> (&gt;= 0.5.2) to Imports. The <code>dfr_dist</code> prototype constructors provide family-specific S3 subclasses (<code>dfr_exponential</code>, <code>dfr_weibull</code>) that <code>kofn_subclass()</code> dispatches on.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-0-4-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-4-0"></a></h3>
+<ul><li>
+<code><a href="../reference/compare_fisher_info.html">compare_fisher_info()</a></code>: corrected the Weibull complete-data (Scheme 2) Fisher information formula. The shape-shape entry had a spurious leading 1 (about 55 percent too large) and the shape-scale cross term was divided by <code>alpha * beta</code> instead of <code>beta</code>. Both errors vanish at shape 1 (the exponential boundary), which is why exponential results were unaffected. The analytic block now lives in an internal helper verified against numerically integrated expected information in the test suite. Scheme 0/1 results (numerical Hessians) were never affected; for Weibull components, Scheme 2 determinants and the efficiency ratios involving Scheme 2 change.</li>
+<li>Interval-censored rows in a data frame lacking the upper-bound column (<code>t_upper</code> by default) now fail with an informative error in all likelihood paths. Previously the exponential parallel fast path crashed with “missing value where TRUE/FALSE needed” and the general-k path silently returned <code>-Inf</code>.</li>
 </ul></div>
 </div>
     <div class="section level2">

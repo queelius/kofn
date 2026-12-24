@@ -20,7 +20,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">kofn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -82,9 +82,9 @@ Weibull distribution captures increasing and decreasing hazard through a
 single shape parameter, making it the natural next step beyond
 exponential models.</p>
 <p>This vignette shows why the exponential machinery for parallel system
-estimation does not extend to Weibull components, and how the EM
-algorithm in <code>kofn</code> solves the resulting estimation
-problem.</p>
+estimation does not extend to Weibull components, and the two ways in
+which <code>kofn</code> fits them: an EM algorithm and direct
+maximization of the likelihood.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/queelius/kofn" class="external-link">kofn</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/queelius/flexhaz" class="external-link">flexhaz</a></span><span class="op">)</span></span></code></pre></div>
@@ -164,27 +164,33 @@ has a simple closed form. For Weibull, the truncated mean involves the
 incomplete gamma function, and the M-step requires solving a
 transcendental equation for the shape.</p>
 <div class="section level3">
-<h3 id="direct-mle-struggles">Direct MLE struggles<a class="anchor" aria-label="anchor" href="#direct-mle-struggles"></a>
+<h3 id="a-difficult-likelihood">A difficult likelihood<a class="anchor" aria-label="anchor" href="#a-difficult-likelihood"></a>
 </h3>
-<p>The direct MLE (<code>method = "mle"</code>) optimizes the Weibull
-parallel system log-likelihood numerically via L-BFGS-B with Nelder-Mead
-fallback. This works, but the likelihood surface has problematic
-features:</p>
+<p>Direct maximization (<code>method = "mle"</code>, the default) climbs
+the Weibull parallel system log-likelihood numerically. See
+<code><a href="../reference/solve_mle.html">?solve_mle</a></code>. Whatever the method, this likelihood is
+difficult:</p>
 <ul>
 <li>
-<strong>Shape-scale confounding</strong>: different
+<strong>Little information about fast components.</strong> Their
+lifetimes are deeply left-censored under Scheme 0. Different
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mo>,</mo><mi>β</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\alpha, \beta)</annotation></semantics></math>
-combinations produce similar system CDFs, creating ridges in the
-likelihood surface.</li>
+combinations then produce similar system CDFs, so their estimates vary
+widely.</li>
 <li>
-<strong>Boundary violations</strong>: the optimizer can push shape
-estimates toward zero or infinity, especially for fast-failing
-components whose lifetimes are deeply left-censored under Scheme 0.</li>
+<strong>Several local maxima.</strong> A single search often stops
+at a lower one. By default <code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> runs five searches and
+keeps the best.</li>
 <li>
-<strong>Shape blow-up</strong>: at
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\alpha = 1</annotation></semantics></math>
-(the exponential boundary), the direct MLE’s shape RMSE can be 24 times
-worse than the EM’s.</li>
+<strong>No upper limit.</strong> The likelihood grows without bound
+as the shape of one component grows while its scale stays at the
+smallest observed lifetime. The estimate is therefore the highest
+<em>local</em> maximum that was found.</li>
+<li>
+<strong>No maximum at all for some components.</strong> In some
+samples the likelihood keeps rising as one component fails ever earlier.
+<code><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit()</a></code> then warns and sets <code>converged</code> to
+<code>FALSE</code>.</li>
 </ul>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Generate data from a Weibull parallel system</span></span>
@@ -215,9 +221,9 @@ worse than the EM’s.</li>
 <div class="section level2">
 <h2 id="the-em-algorithm">The EM algorithm<a class="anchor" aria-label="anchor" href="#the-em-algorithm"></a>
 </h2>
-<p>The EM algorithm sidesteps the difficult joint optimization by
-introducing a latent variable: <strong>which component failed
-last</strong>. In a parallel system
+<p>The EM algorithm replaces the joint optimization by introducing a
+latent variable: <strong>which component failed last</strong>. In a
+parallel system
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mi>m</mi></mrow><annotation encoding="application/x-tex">k = m</annotation></semantics></math>),
 the system lifetime is
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><msub><mo>max</mo><mi>j</mi></msub><msub><mi>T</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">T = \max_j T_j</annotation></semantics></math>,
@@ -337,13 +343,14 @@ one-dimensional optimizations at each EM iteration.</p>
 <span><span class="va">gen</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/likelihood.model/reference/rdata.html" class="external-link">rdata</a></span><span class="op">(</span><span class="va">model_em</span><span class="op">)</span></span>
 <span><span class="va">df</span> <span class="op">&lt;-</span> <span class="fu">gen</span><span class="op">(</span><span class="va">true_par</span>, n <span class="op">=</span> <span class="fl">50</span><span class="op">)</span></span>
 <span></span>
+<span><span class="co"># One start each, so that both begin at the same point</span></span>
 <span><span class="co"># Fit with EM</span></span>
 <span><span class="va">fit_em_fn</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model_em</span><span class="op">)</span></span>
-<span><span class="va">result_em</span> <span class="op">&lt;-</span> <span class="fu">fit_em_fn</span><span class="op">(</span><span class="va">df</span><span class="op">)</span></span>
+<span><span class="va">result_em</span> <span class="op">&lt;-</span> <span class="fu">fit_em_fn</span><span class="op">(</span><span class="va">df</span>, n_starts <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Fit with direct MLE</span></span>
 <span><span class="va">fit_mle_fn</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model_mle</span><span class="op">)</span></span>
-<span><span class="va">result_mle</span> <span class="op">&lt;-</span> <span class="fu">fit_mle_fn</span><span class="op">(</span><span class="va">df</span><span class="op">)</span></span>
+<span><span class="va">result_mle</span> <span class="op">&lt;-</span> <span class="fu">fit_mle_fn</span><span class="op">(</span><span class="va">df</span>, n_starts <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Compare</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"True parameters:\n"</span><span class="op">)</span></span>
@@ -357,154 +364,151 @@ one-dimensional optimizations at each EM iteration.</p>
 <span><span class="co">#&gt; EM estimates:</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"  Component 1: shape = %.3f, scale = %.3f\n"</span>,</span>
 <span>            <span class="va">result_em</span><span class="op">$</span><span class="va">shapes</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="va">result_em</span><span class="op">$</span><span class="va">scales</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   Component 1: shape = 0.985, scale = 1.497</span></span>
+<span><span class="co">#&gt;   Component 1: shape = 3.336, scale = 2.120</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"  Component 2: shape = %.3f, scale = %.3f\n"</span>,</span>
 <span>            <span class="va">result_em</span><span class="op">$</span><span class="va">shapes</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>, <span class="va">result_em</span><span class="op">$</span><span class="va">scales</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   Component 2: shape = 2.837, scale = 3.049</span></span>
+<span><span class="co">#&gt;   Component 2: shape = 1.926, scale = 3.111</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"  Converged: %s, Iterations: %d\n"</span>,</span>
 <span>            <span class="va">result_em</span><span class="op">$</span><span class="va">converged</span>, <span class="va">result_em</span><span class="op">$</span><span class="va">iterations</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   Converged: TRUE, Iterations: 18</span></span>
+<span><span class="co">#&gt;   Converged: TRUE, Iterations: 90</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\nDirect MLE estimates:\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Direct MLE estimates:</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"  Component 1: shape = %.3f, scale = %.3f\n"</span>,</span>
 <span>            <span class="va">result_mle</span><span class="op">$</span><span class="va">shapes</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="va">result_mle</span><span class="op">$</span><span class="va">scales</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   Component 1: shape = 0.987, scale = 1.501</span></span>
+<span><span class="co">#&gt;   Component 1: shape = 3.337, scale = 2.120</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"  Component 2: shape = %.3f, scale = %.3f\n"</span>,</span>
 <span>            <span class="va">result_mle</span><span class="op">$</span><span class="va">shapes</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>, <span class="va">result_mle</span><span class="op">$</span><span class="va">scales</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   Component 2: shape = 2.836, scale = 3.048</span></span>
+<span><span class="co">#&gt;   Component 2: shape = 1.926, scale = 3.111</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"  Converged: %s\n"</span>, <span class="va">result_mle</span><span class="op">$</span><span class="va">converged</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   Converged: TRUE</span></span></code></pre></div>
-<p>On a single dataset, both methods may produce similar estimates. The
-EM’s advantage becomes apparent across many replications, especially
-when shape parameters are near 1.0 or components have very different
-scales.</p>
+<span><span class="co">#&gt;   Converged: TRUE</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\nLog-likelihoods:"</span>, <span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">result_em</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">result_mle</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Log-likelihoods: -77.28839 -77.28838</span></span></code></pre></div>
+<p>Both methods climb the same likelihood, so they give the same
+estimates when they reach the same maximum. This is not the highest one.
+The default five starts find another, with the roles of the components
+exchanged:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="fu">fit_mle_fn</span><span class="op">(</span><span class="va">df</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; 'log Lik.' -77.13909 (df=4)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="shape-effect-on-estimation-difficulty">Shape effect on estimation difficulty<a class="anchor" aria-label="anchor" href="#shape-effect-on-estimation-difficulty"></a>
 </h2>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Full simulation: vary shape, compare EM vs MLE (takes several minutes).</span></span>
-<span><span class="co"># Set run_long &lt;- TRUE in setup chunk to reproduce.</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2026</span><span class="op">)</span></span>
-<span><span class="va">alphas</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">1.0</span>, <span class="fl">1.5</span>, <span class="fl">2.0</span>, <span class="fl">3.0</span><span class="op">)</span></span>
-<span><span class="va">R</span> <span class="op">&lt;-</span> <span class="fl">200</span>; <span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">300</span></span>
-<span></span>
-<span><span class="kw">for</span> <span class="op">(</span><span class="va">a</span> <span class="kw">in</span> <span class="va">alphas</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">true_par</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">a</span>, <span class="fl">2.0</span>, <span class="va">a</span>, <span class="fl">3.0</span><span class="op">)</span></span>
-<span>  <span class="va">mdl_em</span>  <span class="op">&lt;-</span> <span class="fu"><a href="../reference/kofn.html">kofn</a></span><span class="op">(</span>k <span class="op">=</span> <span class="fl">2</span>, m <span class="op">=</span> <span class="fl">2</span>, component <span class="op">=</span> <span class="fu"><a href="https://queelius.github.io/flexhaz/reference/dfr_weibull.html" class="external-link">dfr_weibull</a></span><span class="op">(</span><span class="op">)</span>, method <span class="op">=</span> <span class="st">"em"</span><span class="op">)</span></span>
-<span>  <span class="va">mdl_mle</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/kofn.html">kofn</a></span><span class="op">(</span>k <span class="op">=</span> <span class="fl">2</span>, m <span class="op">=</span> <span class="fl">2</span>, component <span class="op">=</span> <span class="fu"><a href="https://queelius.github.io/flexhaz/reference/dfr_weibull.html" class="external-link">dfr_weibull</a></span><span class="op">(</span><span class="op">)</span>, method <span class="op">=</span> <span class="st">"mle"</span><span class="op">)</span></span>
-<span>  <span class="va">gen</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/likelihood.model/reference/rdata.html" class="external-link">rdata</a></span><span class="op">(</span><span class="va">mdl_em</span><span class="op">)</span></span>
-<span>  <span class="va">f_em</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">mdl_em</span><span class="op">)</span>; <span class="va">f_mle</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">mdl_mle</span><span class="op">)</span></span>
-<span></span>
-<span>  <span class="va">em_sh</span> <span class="op">&lt;-</span> <span class="va">mle_sh</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="va">R</span>, <span class="fl">2</span><span class="op">)</span></span>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Median absolute error of direct maximization over 100 samples of 300 system</span></span>
+<span><span class="co"># lifetimes. Set run_long &lt;- TRUE in the setup chunk to run it.</span></span>
+<span><span class="va">typical_error</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">true_par</span>, <span class="va">scenario</span>, <span class="va">R</span> <span class="op">=</span> <span class="fl">100</span>, <span class="va">n</span> <span class="op">=</span> <span class="fl">300</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">true_par</span><span class="op">)</span> <span class="op">/</span> <span class="fl">2</span></span>
+<span>  <span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/kofn.html">kofn</a></span><span class="op">(</span>k <span class="op">=</span> <span class="va">m</span>, m <span class="op">=</span> <span class="va">m</span>, component <span class="op">=</span> <span class="fu"><a href="https://queelius.github.io/flexhaz/reference/dfr_weibull.html" class="external-link">dfr_weibull</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">errors</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="va">R</span>, <span class="fl">2</span> <span class="op">*</span> <span class="va">m</span><span class="op">)</span></span>
 <span>  <span class="kw">for</span> <span class="op">(</span><span class="va">r</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">R</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">d</span> <span class="op">&lt;-</span> <span class="fu">gen</span><span class="op">(</span><span class="va">true_par</span>, n <span class="op">=</span> <span class="va">n</span><span class="op">)</span></span>
-<span>    <span class="va">re</span> <span class="op">&lt;-</span> <span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span><span class="fu">f_em</span><span class="op">(</span><span class="va">d</span><span class="op">)</span>, error <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="cn">NULL</span><span class="op">)</span></span>
-<span>    <span class="va">rm</span> <span class="op">&lt;-</span> <span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span><span class="fu">f_mle</span><span class="op">(</span><span class="va">d</span><span class="op">)</span>, error <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="cn">NULL</span><span class="op">)</span></span>
-<span>    <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">re</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="va">re</span><span class="op">$</span><span class="va">converged</span><span class="op">)</span> <span class="va">em_sh</span><span class="op">[</span><span class="va">r</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="va">re</span><span class="op">$</span><span class="va">shapes</span><span class="op">)</span></span>
-<span>    <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">rm</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="va">rm</span><span class="op">$</span><span class="va">converged</span><span class="op">)</span> <span class="va">mle_sh</span><span class="op">[</span><span class="va">r</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="va">rm</span><span class="op">$</span><span class="va">shapes</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1000</span> <span class="op">*</span> <span class="va">scenario</span> <span class="op">+</span> <span class="va">r</span><span class="op">)</span></span>
+<span>    <span class="va">df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/likelihood.model/reference/rdata.html" class="external-link">rdata</a></span><span class="op">(</span><span class="va">model</span><span class="op">)</span><span class="op">(</span><span class="va">true_par</span>, n <span class="op">=</span> <span class="va">n</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="va">r</span><span class="op">)</span></span>
+<span>    <span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span><span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model</span><span class="op">)</span><span class="op">(</span><span class="va">df</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="va">result</span><span class="op">$</span><span class="va">converged</span><span class="op">)</span> <span class="kw">next</span></span>
+<span>    <span class="co"># System lifetimes do not name the components: order them by scale</span></span>
+<span>    <span class="va">by_scale</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">result</span><span class="op">$</span><span class="va">scales</span><span class="op">)</span></span>
+<span>    <span class="va">errors</span><span class="op">[</span><span class="va">r</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="va">result</span><span class="op">$</span><span class="va">shapes</span>, <span class="va">result</span><span class="op">$</span><span class="va">scales</span><span class="op">)</span><span class="op">[</span>, <span class="va">by_scale</span><span class="op">]</span> <span class="op">-</span> <span class="va">true_par</span><span class="op">)</span></span>
 <span>  <span class="op">}</span></span>
-<span>  <span class="va">ok_em</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/complete.cases.html" class="external-link">complete.cases</a></span><span class="op">(</span><span class="va">em_sh</span><span class="op">)</span>; <span class="va">ok_mle</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/complete.cases.html" class="external-link">complete.cases</a></span><span class="op">(</span><span class="va">mle_sh</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"alpha=%.1f: EM RMSE=%.3f, MLE RMSE=%.3f\n"</span>, <span class="va">a</span>,</span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="op">(</span><span class="va">em_sh</span><span class="op">[</span><span class="va">ok_em</span>,<span class="op">]</span> <span class="op">-</span> <span class="va">a</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="op">(</span><span class="va">mle_sh</span><span class="op">[</span><span class="va">ok_mle</span>,<span class="op">]</span> <span class="op">-</span> <span class="va">a</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>converged <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">errors</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">errors</span>, <span class="fl">2</span>, <span class="va">median</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">alphas</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">1.0</span>, <span class="fl">1.5</span>, <span class="fl">2.0</span>, <span class="fl">3.0</span><span class="op">)</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">alphas</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu">typical_error</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">alphas</span><span class="op">[</span><span class="va">i</span><span class="op">]</span>, <span class="fl">2</span>, <span class="va">alphas</span><span class="op">[</span><span class="va">i</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span>, scenario <span class="op">=</span> <span class="va">i</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p>The table below summarizes the shape effect results from 200 Monte
-Carlo replications per configuration
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>300</mn></mrow><annotation encoding="application/x-tex">n = 300</annotation></semantics></math>,
-two-component parallel system with scales
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>β</mi><mn>1</mn></msub><mo>,</mo><msub><mi>β</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mo>,</mo><mn>3</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">(\beta_1, \beta_2) = (2, 3)</annotation></semantics></math>,
-common shape
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>).</p>
+<p>The table shows the output of that code, run in December 2026: two
+components with scales
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>β</mi><mn>1</mn></msub><mo>,</mo><msub><mi>β</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mo>,</mo><mn>3</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">(\beta_1, \beta_2) = (2, 3)</annotation></semantics></math>
+and a common shape
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>,
+100 samples of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>300</mn></mrow><annotation encoding="application/x-tex">n = 300</annotation></semantics></math>
+lifetimes, five starts per fit. Each entry is a median absolute error.
+The mean squared error would not be useful, because a few samples give
+the fast component a very large shape.</p>
 <table class="table">
 <colgroup>
-<col width="11%">
-<col width="14%">
-<col width="14%">
-<col width="15%">
-<col width="14%">
-<col width="15%">
-<col width="14%">
+<col width="13%">
+<col width="16%">
+<col width="16%">
+<col width="18%">
+<col width="16%">
+<col width="18%">
 </colgroup>
 <thead><tr class="header">
 <th align="center"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></th>
-<th align="center">EM Conv. (%)</th>
-<th align="center">EM Shape RMSE</th>
-<th align="center">EM Scale RMSE</th>
-<th align="center">MLE Conv. (%)</th>
-<th align="center">MLE Shape RMSE</th>
-<th align="center">MLE Scale RMSE</th>
+<th align="center">Converged (%)</th>
+<th align="center">Shape, fast</th>
+<th align="center">Shape, slow</th>
+<th align="center">Scale, fast</th>
+<th align="center">Scale, slow</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
 <td align="center">0.5</td>
 <td align="center">98</td>
-<td align="center">0.21</td>
-<td align="center">2.06</td>
-<td align="center">100</td>
-<td align="center">0.64</td>
-<td align="center">2.21</td>
+<td align="center">0.12</td>
+<td align="center">0.13</td>
+<td align="center">1.56</td>
+<td align="center">2.53</td>
 </tr>
 <tr class="even">
 <td align="center">1.0</td>
 <td align="center">100</td>
-<td align="center">0.32</td>
-<td align="center">0.82</td>
-<td align="center">100</td>
-<td align="center">7.49</td>
-<td align="center">0.91</td>
+<td align="center">0.28</td>
+<td align="center">0.21</td>
+<td align="center">0.90</td>
+<td align="center">0.73</td>
 </tr>
 <tr class="odd">
 <td align="center">1.5</td>
 <td align="center">100</td>
-<td align="center">0.50</td>
-<td align="center">0.53</td>
-<td align="center">100</td>
-<td align="center">2.05</td>
-<td align="center">0.55</td>
+<td align="center">0.36</td>
+<td align="center">0.25</td>
+<td align="center">0.39</td>
+<td align="center">0.23</td>
 </tr>
 <tr class="even">
 <td align="center">2.0</td>
 <td align="center">100</td>
-<td align="center">0.74</td>
-<td align="center">0.40</td>
-<td align="center">100</td>
-<td align="center">0.91</td>
-<td align="center">0.40</td>
+<td align="center">0.44</td>
+<td align="center">0.25</td>
+<td align="center">0.28</td>
+<td align="center">0.18</td>
 </tr>
 <tr class="odd">
 <td align="center">3.0</td>
 <td align="center">100</td>
-<td align="center">0.97</td>
-<td align="center">0.24</td>
-<td align="center">100</td>
-<td align="center">1.26</td>
-<td align="center">0.26</td>
+<td align="center">0.49</td>
+<td align="center">0.19</td>
+<td align="center">0.19</td>
+<td align="center">0.07</td>
 </tr>
 </tbody>
 </table>
-<p>Two systematic patterns emerge:</p>
 <ol style="list-style-type: decimal">
-<li><p><strong>Shape RMSE increases with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></strong>
-(0.21 at
+<li><p><strong>Scales are easier for higher shapes.</strong> Their error
+falls from about the size of the scale itself at
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">\alpha = 0.5</annotation></semantics></math>
-to 0.97 at
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mn>3.0</mn></mrow><annotation encoding="application/x-tex">\alpha = 3.0</annotation></semantics></math>),
-while <strong>scale RMSE decreases</strong> (2.06 to 0.24). Higher
-shapes concentrate the Weibull distribution, making scales easier to pin
-down but creating a steeper likelihood surface where the shape is harder
-to identify.</p></li>
-<li><p><strong>The EM dominates in shape recovery.</strong> At
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mn>1.0</mn></mrow><annotation encoding="application/x-tex">\alpha = 1.0</annotation></semantics></math>
-(the exponential boundary), the EM achieves shape RMSE = 0.32 while the
-direct MLE explodes to 7.49 – a 24-fold difference. The MLE’s shape
-estimates for the fast component are driven to extreme values by the
-flat likelihood ridge along the shape-scale confounding direction. Both
-methods achieve nearly identical scale RMSE, confirming they find the
-same likelihood optima when they converge – the EM simply reaches them
-more reliably.</p></li>
+to a tenth of it or less at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">\alpha = 3</annotation></semantics></math>.
+A higher shape concentrates the lifetimes.</p></li>
+<li><p><strong>The fast component’s shape is the hardest to
+estimate</strong> when
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>≥</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\alpha \ge 1</annotation></semantics></math>.
+Its error stays between 15% and 30% of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+throughout.</p></li>
 </ol>
+<p><strong>The EM does not change these numbers.</strong> In the first
+ten samples of each row, one EM run reached the same log-likelihood as
+direct maximization, to within 0.01, in 49 of 50 cases. In the other
+case it stopped at a lower maximum. The EM run took longer than the five
+direct searches together.</p>
 </div>
 <div class="section level2">
 <h2 id="mixed-shapes-dfr-ifr-systems">Mixed shapes: DFR + IFR systems<a class="anchor" aria-label="anchor" href="#mixed-shapes-dfr-ifr-systems"></a>
@@ -514,9 +518,8 @@ mechanisms. A motor with early-life electrical failures (DFR,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>&lt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\alpha &lt; 1</annotation></semantics></math>)
 and mechanical wear-out (IFR,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>&gt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\alpha &gt; 1</annotation></semantics></math>)
-is a natural example. The EM handles this shape diversity better than
-direct MLE.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+is a natural example. Nothing in either method has to change.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">456</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Mixed DFR + IFR: shape (0.8, 1.5), scale (2.0, 3.0)</span></span>
@@ -530,7 +533,7 @@ direct MLE.</p>
 <span><span class="va">fit_em_fn</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model_em</span><span class="op">)</span></span>
 <span><span class="va">fit_mle_fn</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model_mle</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">result_em</span>  <span class="op">&lt;-</span> <span class="fu">fit_em_fn</span><span class="op">(</span><span class="va">df</span><span class="op">)</span></span>
+<span><span class="va">result_em</span>  <span class="op">&lt;-</span> <span class="fu">fit_em_fn</span><span class="op">(</span><span class="va">df</span>, n_starts <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span>
 <span><span class="va">result_mle</span> <span class="op">&lt;-</span> <span class="fu">fit_mle_fn</span><span class="op">(</span><span class="va">df</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Mixed DFR + IFR system: alpha = (0.8, 1.5), beta = (2.0, 3.0)\n\n"</span><span class="op">)</span></span>
@@ -539,7 +542,7 @@ direct MLE.</p>
 <span><span class="co">#&gt; EM estimates:</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"  Component 1: shape = %.3f (true 0.8), scale = %.3f (true 2.0)\n"</span>,</span>
 <span>            <span class="va">result_em</span><span class="op">$</span><span class="va">shapes</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="va">result_em</span><span class="op">$</span><span class="va">scales</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   Component 1: shape = 1.920 (true 0.8), scale = 2.133 (true 2.0)</span></span>
+<span><span class="co">#&gt;   Component 1: shape = 1.920 (true 0.8), scale = 2.134 (true 2.0)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"  Component 2: shape = %.3f (true 1.5), scale = %.3f (true 3.0)\n"</span>,</span>
 <span>            <span class="va">result_em</span><span class="op">$</span><span class="va">shapes</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>, <span class="va">result_em</span><span class="op">$</span><span class="va">scales</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   Component 2: shape = 1.275 (true 1.5), scale = 3.222 (true 3.0)</span></span>
@@ -552,62 +555,40 @@ direct MLE.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"  Component 2: shape = %.3f (true 1.5), scale = %.3f (true 3.0)\n"</span>,</span>
 <span>            <span class="va">result_mle</span><span class="op">$</span><span class="va">shapes</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>, <span class="va">result_mle</span><span class="op">$</span><span class="va">scales</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   Component 2: shape = 1.274 (true 1.5), scale = 3.220 (true 3.0)</span></span></code></pre></div>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Full mixed-shape simulation (set run_long &lt;- TRUE to reproduce)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2026</span><span class="op">)</span></span>
-<span><span class="va">scenarios</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>  mild  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>par <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.8</span>, <span class="fl">2.0</span>, <span class="fl">1.5</span>, <span class="fl">3.0</span><span class="op">)</span>, label <span class="op">=</span> <span class="st">"Mild (0.8, 1.5)"</span><span class="op">)</span>,</span>
-<span>  strong <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>par <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">2.0</span>, <span class="fl">3.0</span>, <span class="fl">3.0</span><span class="op">)</span>, label <span class="op">=</span> <span class="st">"Strong (0.5, 3.0)"</span><span class="op">)</span>,</span>
-<span>  three <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>par <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.7</span>, <span class="fl">1.5</span>, <span class="fl">1.5</span>, <span class="fl">2.0</span>, <span class="fl">2.5</span>, <span class="fl">3.0</span><span class="op">)</span>,</span>
-<span>               label <span class="op">=</span> <span class="st">"Three-comp (0.7, 1.5, 2.5)"</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">R</span> <span class="op">&lt;-</span> <span class="fl">200</span>; <span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">300</span></span>
-<span><span class="kw">for</span> <span class="op">(</span><span class="va">sc</span> <span class="kw">in</span> <span class="va">scenarios</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">sc</span><span class="op">$</span><span class="va">par</span><span class="op">)</span> <span class="op">/</span> <span class="fl">2</span></span>
-<span>  <span class="va">mdl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/kofn.html">kofn</a></span><span class="op">(</span>k <span class="op">=</span> <span class="va">m</span>, m <span class="op">=</span> <span class="va">m</span>, component <span class="op">=</span> <span class="fu"><a href="https://queelius.github.io/flexhaz/reference/dfr_weibull.html" class="external-link">dfr_weibull</a></span><span class="op">(</span><span class="op">)</span>, method <span class="op">=</span> <span class="st">"em"</span><span class="op">)</span></span>
-<span>  <span class="va">gen</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/likelihood.model/reference/rdata.html" class="external-link">rdata</a></span><span class="op">(</span><span class="va">mdl</span><span class="op">)</span>; <span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">mdl</span><span class="op">)</span></span>
-<span>  <span class="va">true_sh</span> <span class="op">&lt;-</span> <span class="va">sc</span><span class="op">$</span><span class="va">par</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">sc</span><span class="op">$</span><span class="va">par</span><span class="op">)</span>, by <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">]</span></span>
-<span>  <span class="va">errs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="fl">0</span><span class="op">)</span></span>
-<span>  <span class="kw">for</span> <span class="op">(</span><span class="va">r</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">R</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">res</span> <span class="op">&lt;-</span> <span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span><span class="fu">f</span><span class="op">(</span><span class="fu">gen</span><span class="op">(</span><span class="va">sc</span><span class="op">$</span><span class="va">par</span>, n <span class="op">=</span> <span class="va">n</span><span class="op">)</span><span class="op">)</span>, error <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="cn">NULL</span><span class="op">)</span></span>
-<span>    <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="va">res</span><span class="op">$</span><span class="va">converged</span><span class="op">)</span></span>
-<span>      <span class="va">errs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">errs</span>, <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">shapes</span><span class="op">)</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="va">true_sh</span><span class="op">)</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span></span>
-<span>  <span class="op">}</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"%s: EM shape RMSE = %.2f\n"</span>, <span class="va">sc</span><span class="op">$</span><span class="va">label</span>, <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">errs</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-<p>Across replications, three scenarios illustrate the pattern:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">mild</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.8</span>, <span class="fl">2.0</span>, <span class="fl">1.5</span>, <span class="fl">3.0</span><span class="op">)</span></span>
+<span><span class="va">strong</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">2.0</span>, <span class="fl">3.0</span>, <span class="fl">3.0</span><span class="op">)</span></span>
+<span><span class="va">three</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.7</span>, <span class="fl">1.5</span>, <span class="fl">1.5</span>, <span class="fl">2.0</span>, <span class="fl">2.5</span>, <span class="fl">3.0</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu">typical_error</span><span class="op">(</span><span class="va">mild</span>, scenario <span class="op">=</span> <span class="fl">6</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu">typical_error</span><span class="op">(</span><span class="va">strong</span>, scenario <span class="op">=</span> <span class="fl">7</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu">typical_error</span><span class="op">(</span><span class="va">three</span>, scenario <span class="op">=</span> <span class="fl">8</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p>The same simulation gives these median absolute errors of the
+shapes:</p>
 <ul>
 <li><p><strong>Mild mix</strong>
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>0.8</mn><mo>,</mo><mn>1.5</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\alpha = (0.8, 1.5)</annotation></semantics></math>):
-Both methods converge reliably. Mean shape RMSE is 0.34 (EM) – the
-modest shape separation makes this a tractable problem.</p></li>
+0.18 for the fast component and 0.13 for the slow one.</p></li>
 <li><p><strong>Strong mix</strong>
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>0.5</mn><mo>,</mo><mn>3.0</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\alpha = (0.5, 3.0)</annotation></semantics></math>):
-One DFR component with unbounded hazard at
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">t = 0</annotation></semantics></math>
-and one strongly IFR component that fails in a narrow window. This
-creates a bimodal posterior over which component failed last. Mean shape
-RMSE is 0.39 (EM).</p></li>
-<li><p><strong>Three-component</strong>
+0.03 and 0.14. Components that differ this much are easy to tell
+apart.</p></li>
+<li><p><strong>Three components</strong>
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>0.7</mn><mo>,</mo><mn>1.5</mn><mo>,</mo><mn>2.5</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\alpha = (0.7, 1.5, 2.5)</annotation></semantics></math>):
-The fast component
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mn>0.7</mn></mrow><annotation encoding="application/x-tex">\alpha = 0.7</annotation></semantics></math>,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi><mo>=</mo><mn>1.5</mn></mrow><annotation encoding="application/x-tex">\beta = 1.5</annotation></semantics></math>)
-is deeply left-censored, producing shape RMSE of 3.60 under EM. The EM
-still outperforms direct MLE: mean shape RMSE 1.62 vs. 5.32, with the
-MLE’s fast-component shape RMSE reaching 14.7 from boundary
-violations.</p></li>
+0.40, 0.72 and 0.29, and only 94 of 100 fits converged. Three components
+have more local maxima. In 6 of 10 samples, a single EM run stopped at a
+lower maximum than five direct searches. Use more starts, or inspect the
+components.</p></li>
 </ul>
 </div>
 <div class="section level2">
 <h2 id="base-r-stats-integration">Base R stats integration<a class="anchor" aria-label="anchor" href="#base-r-stats-integration"></a>
 </h2>
-<p>The <code>kofn</code> package returns <code>fisher_mle</code> objects
-(from <code>likelihood.model</code>), which provide standard R methods
-for inference. This means <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>,
+<p>Fitted <code>kofn</code> models have the class <code>mle_fit</code>
+from <code>algebraic.mle</code>, which provides standard R methods for
+inference. This means <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>,
 <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code>, <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, and
 <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> all work out of the box.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">789</span><span class="op">)</span></span>
 <span><span class="va">model_em</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/kofn.html">kofn</a></span><span class="op">(</span>k <span class="op">=</span> <span class="fl">2</span>, m <span class="op">=</span> <span class="fl">2</span>, component <span class="op">=</span> <span class="fu"><a href="https://queelius.github.io/flexhaz/reference/dfr_weibull.html" class="external-link">dfr_weibull</a></span><span class="op">(</span><span class="op">)</span>, method <span class="op">=</span> <span class="st">"em"</span><span class="op">)</span></span>
 <span><span class="va">gen</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/likelihood.model/reference/rdata.html" class="external-link">rdata</a></span><span class="op">(</span><span class="va">model_em</span><span class="op">)</span></span>
@@ -615,13 +596,13 @@ for inference. This means <code><a href="https://rdrr.io/r/stats/coef.html" clas
 <span><span class="va">df</span> <span class="op">&lt;-</span> <span class="fu">gen</span><span class="op">(</span><span class="va">true_par</span>, n <span class="op">=</span> <span class="fl">50</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">fit_em_fn</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model_em</span><span class="op">)</span></span>
-<span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu">fit_em_fn</span><span class="op">(</span><span class="va">df</span><span class="op">)</span></span>
+<span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu">fit_em_fn</span><span class="op">(</span><span class="va">df</span>, n_starts <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Coefficient extraction</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"coef():\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; coef():</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 8.313856 1.548132 2.139037 3.407156</span></span>
+<span><span class="co">#&gt; [1] 2.484806 1.961428 1.907836 3.227751</span></span>
 <span></span>
 <span><span class="co"># Variance-covariance matrix (from observed Fisher information)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\nvcov():\n"</span><span class="op">)</span></span>
@@ -629,35 +610,35 @@ for inference. This means <code><a href="https://rdrr.io/r/stats/coef.html" clas
 <span><span class="co">#&gt; vcov():</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span>, <span class="fl">5</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;          [,1]     [,2]     [,3]     [,4]</span></span>
-<span><span class="co">#&gt; [1,]  8.05075  0.07980 -0.04736 -0.01842</span></span>
-<span><span class="co">#&gt; [2,]  0.07980  0.00764 -0.00444 -0.00191</span></span>
-<span><span class="co">#&gt; [3,] -0.04736 -0.00444  0.06655  0.02229</span></span>
-<span><span class="co">#&gt; [4,] -0.01842 -0.00191  0.02229  0.05829</span></span>
+<span><span class="co">#&gt; [1,]  0.63563  0.06267 -0.02118  0.00891</span></span>
+<span><span class="co">#&gt; [2,]  0.06267  0.38449 -0.24823 -0.20746</span></span>
+<span><span class="co">#&gt; [3,] -0.02118 -0.24823  0.23348  0.17008</span></span>
+<span><span class="co">#&gt; [4,]  0.00891 -0.20746  0.17008  0.19079</span></span>
 <span></span>
 <span><span class="co"># Log-likelihood with degrees of freedom</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\nlogLik():\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; logLik():</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; 'log Lik.' -79.56766 (df=4)</span></span>
+<span><span class="co">#&gt; 'log Lik.' -81.96851 (df=4)</span></span>
 <span></span>
 <span><span class="co"># Model selection criteria</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\nAIC:"</span>, <span class="fu"><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; AIC: 167.1353</span></span>
+<span><span class="co">#&gt; AIC: 171.937</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"BIC:"</span>, <span class="fu"><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; BIC: 174.7834</span></span>
+<span><span class="co">#&gt; BIC: 179.5851</span></span>
 <span></span>
 <span><span class="co"># Confidence intervals (Wald-type, based on Hessian)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\nconfint() (95% Wald intervals):\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; confint() (95% Wald intervals):</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;          2.5%     97.5%</span></span>
-<span><span class="co">#&gt; [1,] 2.752685 13.875026</span></span>
-<span><span class="co">#&gt; [2,] 1.376787  1.719476</span></span>
-<span><span class="co">#&gt; [3,] 1.633431  2.644644</span></span>
-<span><span class="co">#&gt; [4,] 2.933972  3.880340</span></span>
+<span><span class="co">#&gt;           2.5%    97.5%</span></span>
+<span><span class="co">#&gt; [1,] 0.9221958 4.047417</span></span>
+<span><span class="co">#&gt; [2,] 0.7461057 3.176751</span></span>
+<span><span class="co">#&gt; [3,] 0.9607825 2.854890</span></span>
+<span><span class="co">#&gt; [4,] 2.3716550 4.083847</span></span>
 <span></span>
 <span><span class="co"># Full summary</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"\nsummary():\n"</span><span class="op">)</span></span>
@@ -668,14 +649,14 @@ for inference. This means <code><a href="https://rdrr.io/r/stats/coef.html" clas
 <span><span class="co">#&gt; ----------------------------------------</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Coefficients:</span></span>
-<span><span class="co">#&gt;      Estimate Std. Error    2.5%  97.5%</span></span>
-<span><span class="co">#&gt; [1,]  8.31386    2.83738 2.75269 13.875</span></span>
-<span><span class="co">#&gt; [2,]  1.54813    0.08742 1.37679  1.719</span></span>
-<span><span class="co">#&gt; [3,]  2.13904    0.25797 1.63343  2.645</span></span>
-<span><span class="co">#&gt; [4,]  3.40716    0.24142 2.93397  3.880</span></span>
+<span><span class="co">#&gt;      Estimate Std. Error   2.5% 97.5%</span></span>
+<span><span class="co">#&gt; [1,]   2.4848     0.7973 0.9222 4.047</span></span>
+<span><span class="co">#&gt; [2,]   1.9614     0.6201 0.7461 3.177</span></span>
+<span><span class="co">#&gt; [3,]   1.9078     0.4832 0.9608 2.855</span></span>
+<span><span class="co">#&gt; [4,]   3.2278     0.4368 2.3717 4.084</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Log-likelihood: -79.57 </span></span>
-<span><span class="co">#&gt; AIC: 167.1 </span></span>
+<span><span class="co">#&gt; Log-likelihood: -81.97 </span></span>
+<span><span class="co">#&gt; AIC: 171.9 </span></span>
 <span><span class="co">#&gt; Number of observations: 50</span></span></code></pre></div>
 <p>The confidence intervals are Wald-type, based on the observed Fisher
 information (negative inverse Hessian of the log-likelihood). Under
@@ -700,10 +681,10 @@ exponentials.</li>
 <strong>No memoryless property</strong>: truncated moments require
 incomplete gamma functions instead of elementary formulas.</li>
 <li>
-<strong>Shape-scale confounding</strong>: the likelihood surface has
-ridges that trap gradient-based optimizers.</li>
+<strong>A difficult likelihood</strong>: several local maxima, no
+upper limit, and little information about the fast components.</li>
 </ol>
-<p>The EM algorithm addresses these difficulties by:</p>
+<p>The EM algorithm deals with the first two by:</p>
 <ul>
 <li>Decomposing the
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>m</mi></mrow><annotation encoding="application/x-tex">2m</annotation></semantics></math>-dimensional
@@ -715,18 +696,13 @@ independent one-dimensional profile optimizations.</li>
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi><mo>=</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mi>/</mi><mi>β</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>α</mi></msup><mo>∼</mo><mtext mathvariant="normal">Exp</mtext><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">U = (T/\beta)^{\alpha} \sim \text{Exp}(1)</annotation></semantics></math>
 substitution.</li>
 </ul>
-<p>The result is substantially better shape recovery than direct MLE,
-particularly at
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mn>1.0</mn></mrow><annotation encoding="application/x-tex">\alpha = 1.0</annotation></semantics></math>
-(24x improvement) and for multi-component systems with mixed shapes
-(3.3x improvement). Both methods achieve similar scale RMSE – the EM’s
-advantage is structural, preventing the boundary violations and
-parameter blow-up that plague gradient-based optimization on the Weibull
-likelihood surface.</p>
+<p>Direct maximization of the same likelihood reaches the same maxima in
+less time. The third difficulty comes from the data and the model, so no
+algorithm removes it.</p>
 <p>For applications requiring even better shape estimation, the package
 also supports Scheme 1 (periodic inspection), which provides
 component-level interval censoring data. See
-<code>vignette("scheme1")</code> for details.</p>
+<code><a href="../articles/periodic-inspection.html">vignette("periodic-inspection")</a></code> for details.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

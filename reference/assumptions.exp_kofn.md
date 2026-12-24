@@ -29,7 +29,9 @@ Character vector of assumptions.
 
 ``` r
 model <- kofn(k = 3, m = 3, component = dfr_exponential())
-#> Error in dfr_exponential(): could not find function "dfr_exponential"
 assumptions(model)
-#> Error: object 'model' not found
+#> [1] "independent component lifetimes"             
+#> [2] "exponential component lifetime distributions"
+#> [3] "3-out-of-3 system structure"                 
+#> [4] "i.i.d. system observations"                  
 ```

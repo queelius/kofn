@@ -13,7 +13,7 @@ k=m is a parallel system (all must fail)."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">kofn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -140,17 +140,22 @@ the k-out-of-n family.</p>
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Parallel system with 3 exponential components (k = m)</span></span></span>
 <span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu">kofn</span><span class="op">(</span>k <span class="op">=</span> <span class="fl">3</span>, m <span class="op">=</span> <span class="fl">3</span>, component <span class="op">=</span> <span class="fu"><a href="https://queelius.github.io/flexhaz/reference/dfr_exponential.html" class="external-link">dfr_exponential</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in dfr_exponential():</span> could not find function "dfr_exponential"</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">model</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'model' not found</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> k-out-of-n System Likelihood Model</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> -----------------------------------</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   System type: parallel (k=3, m=3)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Component distribution: exponential </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Estimation method: mle </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Column conventions:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     lifetime: t </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     omega: omega </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     interval upper: t_upper </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Series system (k = 1)</span></span></span>
 <span class="r-in"><span><span class="va">model_series</span> <span class="op">&lt;-</span> <span class="fu">kofn</span><span class="op">(</span>k <span class="op">=</span> <span class="fl">1</span>, m <span class="op">=</span> <span class="fl">4</span>, component <span class="op">=</span> <span class="fu"><a href="https://queelius.github.io/flexhaz/reference/dfr_exponential.html" class="external-link">dfr_exponential</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in dfr_exponential():</span> could not find function "dfr_exponential"</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Weibull parallel system with EM estimation</span></span></span>
 <span class="r-in"><span><span class="va">model_wei</span> <span class="op">&lt;-</span> <span class="fu">kofn</span><span class="op">(</span>k <span class="op">=</span> <span class="fl">2</span>, m <span class="op">=</span> <span class="fl">2</span>, component <span class="op">=</span> <span class="fu"><a href="https://queelius.github.io/flexhaz/reference/dfr_weibull.html" class="external-link">dfr_weibull</a></span><span class="op">(</span><span class="op">)</span>, method <span class="op">=</span> <span class="st">"em"</span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in dfr_weibull():</span> could not find function "dfr_weibull"</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

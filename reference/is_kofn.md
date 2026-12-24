@@ -22,7 +22,7 @@ Logical indicating whether `x` inherits from `"kofn"`.
 
 ``` r
 is_kofn(kofn(k = 3, m = 3, component = dfr_exponential()))
-#> Error in dfr_exponential(): could not find function "dfr_exponential"
+#> [1] TRUE
 is_kofn(42)
 #> [1] FALSE
 ```

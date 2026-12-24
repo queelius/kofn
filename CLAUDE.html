@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">kofn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -85,7 +85,7 @@
 <a class="anchor" aria-label="anchor" href="#model-api-rkofnr"></a></h3>
 <p>Single constructor <code>kofn(k, m, component, method)</code> returns an S3 object. The <code>component</code> argument is a <code>dfr_dist</code> prototype from <code>flexhaz</code> (e.g. <code><a href="https://queelius.github.io/flexhaz/reference/dfr_exponential.html" class="external-link">dfr_exponential()</a></code>, <code><a href="https://queelius.github.io/flexhaz/reference/dfr_weibull.html" class="external-link">dfr_weibull()</a></code>). The S3 class of the prototype drives dispatch via <code>kofn_subclass()</code>.</p>
 <p>Classes: <code>exp_kofn</code> (exponential) or <code>wei_kofn</code> (Weibull), inheriting from <code>kofn</code> and <code>likelihood_model</code>.</p>
-<p>Generic methods (from likelihood.model) return closures: - <code>loglik(model)</code> -&gt; <code>function(df, par)</code> - <code>score(model)</code> -&gt; <code>function(df, par)</code> - <code>fit(model)</code> -&gt; <code>function(df, par0, ...)</code> - <code>rdata(model)</code> -&gt; <code>function(theta, n, ...)</code></p>
+<p>Generic methods (from likelihood.model) return closures: - <code>loglik(model)</code> -&gt; <code>function(df, par)</code> - <code>score(model)</code>, <code>hess_loglik(model)</code> -&gt; <code>function(df, par)</code>, inherited from likelihood.model (numerical, with steps that suit the size of each parameter) - <code>fit(model)</code> -&gt; <code>function(df, par0, ...)</code> - <code>rdata(model)</code> -&gt; <code>function(theta, n, ...)</code></p>
 </div>
 <div class="section level3">
 <h3 id="topology-delegation-rinternal_topologyr">Topology delegation: <code>R/internal_topology.R</code>
@@ -100,16 +100,21 @@
 <div class="section level3">
 <h3 id="observation-schemes-robserver">Observation schemes: <code>R/observe.R</code>
 <a class="anchor" aria-label="anchor" href="#observation-schemes-robserver"></a></h3>
-<p>Ordered from least to most informative: - Scheme 0: <code><a href="reference/observe_right_censor.html">observe_right_censor()</a></code>, system lifetime only (black box) - Scheme 1: <code>observe_periodic(delta)</code>, periodic inspection - Scheme 2: <code><a href="reference/observe_exact.html">observe_exact()</a></code>, complete monitoring (trivial)</p>
+<p>Ordered from least to most informative: - Scheme 0: system lifetime only (black box). The <code>observe_*()</code> functors censor this system lifetime; none of them records component data - Scheme 1: <code>rdata_scheme1(model)(theta, n, delta)</code>, system lifetime plus the inspection interval of every component - Scheme 2: all component lifetimes (<code>comp_times</code> attribute of simulated data)</p>
+</div>
+<div class="section level3">
+<h3 id="solver-rutilsr">Solver: <code>R/utils.R</code>
+<a class="anchor" aria-label="anchor" href="#solver-rutilsr"></a></h3>
+<p><code><a href="reference/solve_mle.html">solve_mle()</a></code> searches over z in <code>par = init * exp(z)</code>, so fits do not depend on the unit of time. It keeps the highest start that passed the convergence checks of compositional.mle, and sets <code>converged = FALSE</code> when a parameter no longer matters at the estimate. The Weibull likelihood of a parallel system with exact lifetimes has no upper limit (one shape grows without bound with its scale at the smallest lifetime), so never pick a start by its log-likelihood alone.</p>
 </div>
 <div class="section level3">
 <h3 id="estimation-methods">Estimation methods<a class="anchor" aria-label="anchor" href="#estimation-methods"></a></h3>
 <ul><li>
-<strong>Exponential</strong> (<code>R/exp_kofn.R</code>): IE expansion for parallel, general critical-state enumeration for arbitrary k. Direct MLE via L-BFGS-B with Nelder-Mead fallback.</li>
+<strong>Exponential</strong> (<code>R/exp_kofn.R</code>): IE expansion for parallel, general critical-state enumeration for arbitrary k. Direct MLE via <code><a href="reference/solve_mle.html">solve_mle()</a></code>.</li>
 <li>
-<strong>Weibull</strong> (<code>R/wei_kofn.R</code>): EM algorithm (E-step via incomplete gamma, M-step via profile optimization) or direct MLE. Truncated moments in <code>R/truncated_moments.R</code>.</li>
+<strong>Weibull</strong> (<code>R/wei_kofn.R</code>): EM algorithm for exact lifetimes only (E-step via incomplete gamma, M-step via profile optimization) or direct MLE. Truncated moments in <code>R/truncated_moments.R</code>.</li>
 <li>
-<strong>Scheme 1</strong> (<code>R/scheme1.R</code>): Periodic inspection likelihood for both exponential and Weibull. Resolves shape-scale ambiguity.</li>
+<strong>Scheme 1</strong> (<code>R/scheme1.R</code>): Periodic inspection likelihood for both exponential and Weibull, any k. It is the joint likelihood of the system lifetime and all component intervals. Multiplying the system density by every interval probability counts the last failure twice. Resolves shape-scale ambiguity.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="data-conventions">Data conventions<a class="anchor" aria-label="anchor" href="#data-conventions"></a></h3>
@@ -133,7 +138,7 @@
 </ul></div>
 <div class="section level3">
 <h3 id="component-family-dispatch">Component family dispatch<a class="anchor" aria-label="anchor" href="#component-family-dispatch"></a></h3>
-<p>The <code>component</code> argument to <code><a href="reference/kofn.html">kofn()</a></code> is a <code>dfr_dist</code> prototype from flexhaz. Family-specific S3 subclasses (<code>"dfr_exponential"</code>, <code>"dfr_weibull"</code>) drive dispatch in <code>kofn_subclass()</code>, <code><a href="reference/parse_params.html">parse_params()</a></code>, <code><a href="reference/n_par_kofn.html">n_par_kofn()</a></code>, and the internal topology helpers. Adding a new supported family requires: 1. One entry in <code>kofn_subclass()</code> mapping the dfr subclass to a kofn subclass 2. S3 methods for loglik, score, hess_loglik, fit, rdata on the new kofn subclass</p>
+<p>The <code>component</code> argument to <code><a href="reference/kofn.html">kofn()</a></code> is a <code>dfr_dist</code> prototype from flexhaz. Family-specific S3 subclasses (<code>"dfr_exponential"</code>, <code>"dfr_weibull"</code>) drive dispatch in <code>kofn_subclass()</code>, <code><a href="reference/parse_params.html">parse_params()</a></code>, <code><a href="reference/n_par_kofn.html">n_par_kofn()</a></code>, and the internal topology helpers. Adding a new supported family requires: 1. One entry in <code>kofn_subclass()</code> mapping the dfr subclass to a kofn subclass 2. S3 methods for loglik, fit, rdata on the new kofn subclass</p>
 </div>
 </div>
 <div class="section level2">

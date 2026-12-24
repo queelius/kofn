@@ -56,9 +56,11 @@ Classes: `exp_kofn` (exponential) or `wei_kofn` (Weibull), inheriting
 from `kofn` and `likelihood_model`.
 
 Generic methods (from likelihood.model) return closures: -
-`loglik(model)` -\> `function(df, par)` - `score(model)` -\>
-`function(df, par)` - `fit(model)` -\> `function(df, par0, ...)` -
-`rdata(model)` -\> `function(theta, n, ...)`
+`loglik(model)` -\> `function(df, par)` - `score(model)`,
+`hess_loglik(model)` -\> `function(df, par)`, inherited from
+likelihood.model (numerical, with steps that suit the size of each
+parameter) - `fit(model)` -\> `function(df, par0, ...)` - `rdata(model)`
+-\> `function(theta, n, ...)`
 
 ### Topology delegation: `R/internal_topology.R`
 
@@ -75,23 +77,37 @@ O(2^m) terms, practical for m \<= ~15.
 
 ### Observation schemes: `R/observe.R`
 
-Ordered from least to most informative: - Scheme 0:
-[`observe_right_censor()`](https://queelius.github.io/kofn/reference/observe_right_censor.md),
-system lifetime only (black box) - Scheme 1: `observe_periodic(delta)`,
-periodic inspection - Scheme 2:
-[`observe_exact()`](https://queelius.github.io/kofn/reference/observe_exact.md),
-complete monitoring (trivial)
+Ordered from least to most informative: - Scheme 0: system lifetime only
+(black box). The `observe_*()` functors censor this system lifetime;
+none of them records component data - Scheme 1:
+`rdata_scheme1(model)(theta, n, delta)`, system lifetime plus the
+inspection interval of every component - Scheme 2: all component
+lifetimes (`comp_times` attribute of simulated data)
+
+### Solver: `R/utils.R`
+
+[`solve_mle()`](https://queelius.github.io/kofn/reference/solve_mle.md)
+searches over z in `par = init * exp(z)`, so fits do not depend on the
+unit of time. It keeps the highest start that passed the convergence
+checks of compositional.mle, and sets `converged = FALSE` when a
+parameter no longer matters at the estimate. The Weibull likelihood of a
+parallel system with exact lifetimes has no upper limit (one shape grows
+without bound with its scale at the smallest lifetime), so never pick a
+start by its log-likelihood alone.
 
 ### Estimation methods
 
 - **Exponential** (`R/exp_kofn.R`): IE expansion for parallel, general
-  critical-state enumeration for arbitrary k. Direct MLE via L-BFGS-B
-  with Nelder-Mead fallback.
-- **Weibull** (`R/wei_kofn.R`): EM algorithm (E-step via incomplete
-  gamma, M-step via profile optimization) or direct MLE. Truncated
-  moments in `R/truncated_moments.R`.
+  critical-state enumeration for arbitrary k. Direct MLE via
+  [`solve_mle()`](https://queelius.github.io/kofn/reference/solve_mle.md).
+- **Weibull** (`R/wei_kofn.R`): EM algorithm for exact lifetimes only
+  (E-step via incomplete gamma, M-step via profile optimization) or
+  direct MLE. Truncated moments in `R/truncated_moments.R`.
 - **Scheme 1** (`R/scheme1.R`): Periodic inspection likelihood for both
-  exponential and Weibull. Resolves shape-scale ambiguity.
+  exponential and Weibull, any k. It is the joint likelihood of the
+  system lifetime and all component intervals. Multiplying the system
+  density by every interval probability counts the last failure twice.
+  Resolves shape-scale ambiguity.
 
 ### Data conventions
 
@@ -122,8 +138,8 @@ The `component` argument to
 [`n_par_kofn()`](https://queelius.github.io/kofn/reference/n_par_kofn.md),
 and the internal topology helpers. Adding a new supported family
 requires: 1. One entry in `kofn_subclass()` mapping the dfr subclass to
-a kofn subclass 2. S3 methods for loglik, score, hess_loglik, fit, rdata
-on the new kofn subclass
+a kofn subclass 2. S3 methods for loglik, fit, rdata on the new kofn
+subclass
 
 ## Key Mathematical Context
 

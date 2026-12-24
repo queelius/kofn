@@ -29,24 +29,22 @@ rdata_masked(model, candset = "c", ...)
 
 A function `function(theta, n, p_mask = 0, observe = NULL)` returning a
 data frame with columns for system lifetime, observation type, and
-Boolean candidate set indicators.
+Boolean candidate set indicators. Interval-censored rows add the
+upper-bound column.
 
 ## Examples
 
 ``` r
 model <- kofn(k = 2, m = 4, component = dfr_exponential())
-#> Error in dfr_exponential(): could not find function "dfr_exponential"
 gen <- rdata_masked(model)
-#> Error: object 'model' not found
 set.seed(42)
 df <- gen(theta = c(1, 0.8, 0.6, 0.4), n = 10, p_mask = 0.3)
-#> Error in gen(theta = c(1, 0.8, 0.6, 0.4), n = 10, p_mask = 0.3): could not find function "gen"
 head(df)
-#>                                               
-#> 1 function (x, df1, df2, ncp, log = FALSE)    
-#> 2 {                                           
-#> 3     if (missing(ncp))                       
-#> 4         .Call(C_df, x, df1, df2, log)       
-#> 5     else .Call(C_dnf, x, df1, df2, ncp, log)
-#> 6 }                                           
+#>            t omega    c1    c2    c3    c4
+#> 1 0.16815200 exact  TRUE FALSE  TRUE FALSE
+#> 2 0.41217226 exact  TRUE  TRUE  TRUE FALSE
+#> 3 0.08444919 exact FALSE  TRUE  TRUE FALSE
+#> 4 0.18579042 exact  TRUE FALSE  TRUE FALSE
+#> 5 0.96444597 exact  TRUE  TRUE FALSE FALSE
+#> 6 0.45705596 exact FALSE  TRUE FALSE  TRUE
 ```

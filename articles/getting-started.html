@@ -20,7 +20,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">kofn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -99,7 +99,7 @@ data-generating process (DGP) and topology queries are delegated to
 <code class="sourceCode R"><span><span class="co"># A 2-of-3 exponential system: system fails when 2 of 3 components fail.</span></span>
 <span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/kofn.html">kofn</a></span><span class="op">(</span>k <span class="op">=</span> <span class="fl">2</span>, m <span class="op">=</span> <span class="fl">3</span>, component <span class="op">=</span> <span class="fu"><a href="https://queelius.github.io/flexhaz/reference/dfr_exponential.html" class="external-link">dfr_exponential</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Generate 200 complete (Scheme 0) observations.</span></span>
+<span><span class="co"># Generate 100 exact system lifetimes (Scheme 0).</span></span>
 <span><span class="va">gen</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/likelihood.model/reference/rdata.html" class="external-link">rdata</a></span><span class="op">(</span><span class="va">model</span><span class="op">)</span></span>
 <span><span class="va">df</span> <span class="op">&lt;-</span> <span class="fu">gen</span><span class="op">(</span>theta <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span>, n <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
 <span></span>
@@ -109,15 +109,19 @@ data-generating process (DGP) and topology queries are delegated to
 <span><span class="va">result</span><span class="op">$</span><span class="va">converged</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 1.684274 1.684549 1.682958</span></span></code></pre></div>
-<p>For exponential parallel systems (k = m), only the sum of rates is
-identifiable from system-level data alone; individual rates are not. The
-sum typically recovers well:</p>
+<span><span class="co">#&gt; [1] 1.683994 1.683915 1.684007</span></span></code></pre></div>
+<p>System lifetimes do not say which component is which, so the rates
+can only be recovered up to their order. They also say little about how
+much the rates differ, and here the estimates came out equal. The sum of
+the rates is easier to estimate:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 5.051782</span></span>
+<span><span class="co">#&gt; [1] 5.051916</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 6</span></span></code></pre></div>
+<p>In a series system (<code>k = 1</code>), the lifetimes depend on the
+rates only through their sum, so the individual rates cannot be
+estimated at all.</p>
 </div>
 <div class="section level2">
 <h2 id="convention">Convention<a class="anchor" aria-label="anchor" href="#convention"></a>
@@ -174,13 +178,14 @@ interleaved as
 <span><span class="va">df_wei</span> <span class="op">&lt;-</span> <span class="fu">gen_wei</span><span class="op">(</span>theta <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1.5</span>, <span class="fl">2.0</span>, <span class="fl">2.0</span>, <span class="fl">3.0</span><span class="op">)</span>, n <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
 <span><span class="va">result_wei</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model_wei</span><span class="op">)</span><span class="op">(</span><span class="va">df_wei</span>, n_starts <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">result_wei</span><span class="op">$</span><span class="va">shapes</span></span>
-<span><span class="co">#&gt; [1] 1.892926 2.470886</span></span>
+<span><span class="co">#&gt; [1] 1.896069 2.471039</span></span>
 <span><span class="va">result_wei</span><span class="op">$</span><span class="va">scales</span></span>
-<span><span class="co">#&gt; [1] 1.485970 3.640238</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 1.486237 3.640374</span></span></code></pre></div>
 <p>For parallel Weibull systems (<code>k = m</code>),
 <code>method = "em"</code> uses an EM algorithm treating the identity of
 the last-failing component as latent. For general k, use
-<code>method = "mle"</code> (direct L-BFGS-B).</p>
+<code>method = "mle"</code>, which maximizes the likelihood
+directly.</p>
 </div>
 <div class="section level2">
 <h2 id="periodic-inspection-scheme-1">Periodic inspection (Scheme 1)<a class="anchor" aria-label="anchor" href="#periodic-inspection-scheme-1"></a>
@@ -192,14 +197,15 @@ the last-failing component as latent. For general k, use
 <span><span class="va">df_s1</span> <span class="op">&lt;-</span> <span class="fu">s1gen</span><span class="op">(</span>theta <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span>, n <span class="op">=</span> <span class="fl">200</span>, delta <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span>
 <span><span class="va">ll_s1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/loglik_scheme1.html">loglik_scheme1</a></span><span class="op">(</span><span class="va">model</span><span class="op">)</span></span>
 <span><span class="fu">ll_s1</span><span class="op">(</span><span class="va">df_s1</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] -731.7861</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] -538.5169</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="masked-cause-of-failure">Masked cause-of-failure<a class="anchor" aria-label="anchor" href="#masked-cause-of-failure"></a>
 </h2>
 <p>When you observe system failure and a candidate set (superset of the
-truly-failed components) rather than knowing which components
-failed:</p>
+truly-failed components) rather than knowing which components failed.
+The masked likelihood takes exact and right-censored system
+lifetimes:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rgen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/rdata_masked.html">rdata_masked</a></span><span class="op">(</span><span class="va">model</span><span class="op">)</span></span>
 <span><span class="va">df_masked</span> <span class="op">&lt;-</span> <span class="fu">rgen</span><span class="op">(</span>theta <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span>, n <span class="op">=</span> <span class="fl">100</span>, p_mask <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span></span>
@@ -218,9 +224,10 @@ provides a built-in comparison:</p>
 <span>  component <span class="op">=</span> <span class="fu"><a href="https://queelius.github.io/flexhaz/reference/dfr_exponential.html" class="external-link">dfr_exponential</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">res</span><span class="op">$</span><span class="va">median_det</span></span></code></pre></div>
-<p>This runs <code>n_rep</code> replications of each scheme and reports
-the median determinant of the observed information matrix per
-scheme.</p>
+<p>This reports a determinant of the information matrix per scheme: the
+expected information for system lifetimes and for complete data, and the
+median over <code>n_rep</code> simulated samples for periodic
+inspection.</p>
 </div>
 <div class="section level2">
 <h2 id="whats-next">What’s next<a class="anchor" aria-label="anchor" href="#whats-next"></a>

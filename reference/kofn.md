@@ -94,15 +94,20 @@ exclusively for the k-out-of-n family.
 ``` r
 # Parallel system with 3 exponential components (k = m)
 model <- kofn(k = 3, m = 3, component = dfr_exponential())
-#> Error in dfr_exponential(): could not find function "dfr_exponential"
 print(model)
-#> Error: object 'model' not found
+#> k-out-of-n System Likelihood Model
+#> -----------------------------------
+#>   System type: parallel (k=3, m=3)
+#>   Component distribution: exponential 
+#>   Estimation method: mle 
+#>   Column conventions:
+#>     lifetime: t 
+#>     omega: omega 
+#>     interval upper: t_upper 
 
 # Series system (k = 1)
 model_series <- kofn(k = 1, m = 4, component = dfr_exponential())
-#> Error in dfr_exponential(): could not find function "dfr_exponential"
 
 # Weibull parallel system with EM estimation
 model_wei <- kofn(k = 2, m = 2, component = dfr_weibull(), method = "em")
-#> Error in dfr_weibull(): could not find function "dfr_weibull"
 ```

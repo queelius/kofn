@@ -120,21 +120,19 @@ c(F_sys = F_sys_exp(t_val, lam), S_sys = S_sys_exp(t_val, lam))
 
 The IE expansion gives closed-form log-likelihood contributions for all
 four observation types. Let
-${\mathbf{λ}} = \left( \lambda_{1},\ldots,\lambda_{m} \right)$ and
-$C_{i} \subseteq \{ 1,\ldots,m\}$ be the candidate set for observation
-$i$.
+${\mathbf{λ}} = \left( \lambda_{1},\ldots,\lambda_{m} \right)$.
 
 **Exact** observation at $t$:
-$$\ell_{i} = \log\sum\limits_{j \in C_{i}}w_{j}(t;\,{\mathbf{λ}}).$$
+$$\ell_{i} = \log f_{sys}(t) = \log\sum\limits_{j = 1}^{m}w_{j}(t;\,{\mathbf{λ}}).$$
 
 **Right-censored** at $t$ (system still functioning):
 $$\ell_{i} = \log S_{sys}(t;\,{\mathbf{λ}}).$$
 
 **Left-censored** at $t$ (system already failed):
-$$\ell_{i} = \log\frac{\sum\limits_{j \in C_{i}}\int_{0}^{t}w_{j}(s)\, ds}{F_{sys}(t;\,{\mathbf{λ}})}.$$
+$$\ell_{i} = \log F_{sys}(t;\,{\mathbf{λ}}) = \log\sum\limits_{j = 1}^{m}\int_{0}^{t}w_{j}(s)\, ds.$$
 
 **Interval-censored** on $(a,b\rbrack$:
-$$\ell_{i} = \log\frac{\sum\limits_{j \in C_{i}}\int_{a}^{b}w_{j}(s)\, ds}{F_{sys}(b) - F_{sys}(a)}.$$
+$$\ell_{i} = \log\lbrack F_{sys}(b) - F_{sys}(a)\rbrack = \log\sum\limits_{j = 1}^{m}\int_{a}^{b}w_{j}(s)\, ds.$$
 
 All integrals $\int_{a}^{b}w_{j}(s)\, ds$ are computed analytically by
 [`w_j_integral()`](https://queelius.github.io/kofn/reference/w_j_integral.md).
@@ -168,8 +166,8 @@ ll_fn(df, c(1, 1, 1))
 
 ### Data generation
 
-We generate $n = 100$ system lifetimes from a 3-component parallel
-system with rates ${\mathbf{λ}} = (0.5,0.3,0.2)$ under Scheme 0 (system
+We generate $n = 50$ system lifetimes from a 3-component parallel system
+with rates ${\mathbf{λ}} = (0.5,0.3,0.2)$ under Scheme 0 (system
 lifetime only — no component-level information).
 
 ``` r
@@ -196,8 +194,10 @@ system fails, not which component failed last. This is the Scheme 0
 
 ### Fitting
 
-The `fit(model)` closure performs multi-start L-BFGS-B optimization with
-Nelder-Mead fallback. Standard errors come from the observed Fisher
+The `fit(model)` closure searches from several starting values; one is
+enough here.
+[`?solve_mle`](https://queelius.github.io/kofn/reference/solve_mle.md)
+describes the method. Standard errors come from the observed Fisher
 information (inverse of the negative Hessian at the MLE).
 
 ``` r
@@ -206,18 +206,18 @@ result <- fit_fn(df, n_starts = 1L)
 
 # MLE estimates
 coef(result)
-#> [1] 0.2806 0.2804 0.3752
+#> [1] 0.3750 0.2805 0.2805
 
 # Standard errors
 sqrt(diag(vcov(result)))
-#> [1] 0.2911 0.2897 0.3313
+#> [1] 0.3320 0.2918 0.2918
 
 # 95% confidence intervals
 confint(result)
 #>           2.5%  97.5%
-#> param1 -0.2899 0.8511
-#> param2 -0.2875 0.8482
-#> param3 -0.2741 1.0244
+#> param1 -0.2757 1.0256
+#> param2 -0.2914 0.8525
+#> param3 -0.2914 0.8525
 
 # Log-likelihood, AIC, BIC
 c(loglik = logLik(result), AIC = AIC(result), BIC = BIC(result))
@@ -229,18 +229,18 @@ c(loglik = logLik(result), AIC = AIC(result), BIC = BIC(result))
 summary(result)
 #> Maximum likelihood estimator of type solver_result is normally distributed.
 #> The estimates of the parameters are given by:
-#> [1] 0.2806 0.2804 0.3752
-#> The standard error is  0.2911 0.2897 0.3313 .
+#> [1] 0.3750 0.2805 0.2805
+#> The standard error is  0.332 0.2918 0.2918 .
 #> The asymptotic 95% confidence interval of the parameters are given by:
 #>           2.5%  97.5%
-#> param1 -0.2899 0.8511
-#> param2 -0.2875 0.8482
-#> param3 -0.2741 1.0244
+#> param1 -0.2757 1.0256
+#> param2 -0.2914 0.8525
+#> param3 -0.2914 0.8525
 #> The MSE of the individual components in a multivariate estimator is:
 #>          [,1]     [,2]     [,3]
-#> [1,]  0.08473 -0.07158 -0.02457
-#> [2,] -0.07158  0.08395 -0.02359
-#> [3,] -0.02457 -0.02359  0.10974
+#> [1,]  0.11021 -0.02423 -0.02422
+#> [2,] -0.02423  0.08516 -0.07232
+#> [3,] -0.02422 -0.07232  0.08516
 #> The log-likelihood is  -128.4 .
 #> The AIC is  262.9 .
 ```
@@ -270,18 +270,19 @@ comparison <- data.frame(
 )
 comparison
 #>        component true estimate     se ci_lower ci_upper covered
-#> param1         1  0.5   0.2806 0.2911  -0.2899   0.8511    TRUE
-#> param2         2  0.3   0.2804 0.2897  -0.2875   0.8482    TRUE
-#> param3         3  0.2   0.3752 0.3313  -0.2741   1.0244    TRUE
+#> param1         1  0.5   0.3750 0.3320  -0.2757   1.0256    TRUE
+#> param2         2  0.3   0.2805 0.2918  -0.2914   0.8525    TRUE
+#> param3         3  0.2   0.2805 0.2918  -0.2914   0.8525    TRUE
 ```
 
 ## Permutation Symmetry
 
-Under Scheme 0, all components are candidates for every observation. The
-log-likelihood is then **invariant under permutation** of the parameter
-vector: swapping $\left. \lambda_{1}\leftrightarrow\lambda_{2} \right.$
-yields the same log-likelihood value. This means there are $m!$
-equivalent global maxima.
+Under Scheme 0, nothing tells which component is which. The
+log-likelihood is therefore **invariant under permutation** of the
+parameter vector: swapping
+$\left. \lambda_{1}\leftrightarrow\lambda_{2} \right.$ yields the same
+log-likelihood value. This means there are $m!$ equivalent global
+maxima.
 
 ``` r
 ll_fn <- loglik(model)
@@ -314,11 +315,11 @@ The log-likelihood values are identical (up to machine precision). This
 symmetry has two important consequences:
 
 1.  **Initialization matters.** The optimizer may converge to any of the
-    $m!$ equivalent modes. The
-    [`default_init_exp()`](https://queelius.github.io/kofn/reference/default_init_exp.md)
-    function uses a **spread initialization** — rates spaced as
-    `lam0 * seq(0.5, 1.5, length.out = m)` — to break the symmetry and
-    consistently find the ascending-order mode.
+    $m!$ equivalent modes. Equal rates are a stationary point, so a
+    search must not start there. The default starting rates are spread
+    out in ascending order, as `lam0 * seq(0.5, 1.5, length.out = m)`.
+    The estimates often come out in that order too, but this is not
+    guaranteed.
 
 2.  **Sorted matching for Monte Carlo.** When evaluating estimator
     performance across replications, we sort both the estimates and the
@@ -333,13 +334,14 @@ fit the MLE, and record the estimates, standard errors, and confidence
 interval coverage.
 
 ``` r
-# Small demo: R = 5 replications for illustration (keeps build < 30 sec).
-# Set run_long = TRUE above for the full R = 100 simulation.
+# Three small replicates by default, to keep the build short.  Set
+# run_long <- TRUE at the top of the source for a study of a useful size.
 set.seed(2026)
 
-R <- 3
-n_mc <- 50
-alpha <- 0.05
+R <- if (run_long) 100 else 3          # Monte Carlo replications
+n_mc <- if (run_long) 300 else 50      # Sample size per replicate
+starts_mc <- if (run_long) 10L else 1L # Starting values per fit
+alpha <- 0.05                          # Significance level
 
 theta_true_mc <- c(0.5, 0.3, 0.2)
 theta_sorted <- sort(theta_true_mc)
@@ -348,26 +350,22 @@ m_mc <- length(theta_true_mc)
 gen_mc <- rdata(model)
 fit_mc <- fit(model)
 
-estimates <- matrix(NA, nrow = R, ncol = m_mc)
-se_hat <- matrix(NA, nrow = R, ncol = m_mc)
-ci_lower <- matrix(NA, nrow = R, ncol = m_mc)
-ci_upper <- matrix(NA, nrow = R, ncol = m_mc)
+estimates <- se_hat <- ci_lower <- ci_upper <- matrix(NA, nrow = R, ncol = m_mc)
 converged <- logical(R)
 
 for (r in seq_len(R)) {
   df_r <- gen_mc(theta = theta_true_mc, n = n_mc)
-  res_r <- tryCatch(fit_mc(df_r, n_starts = 1L), error = function(e) NULL)
+  res_r <- fit_mc(df_r, n_starts = starts_mc)
+  if (!res_r$converged) next
 
-  if (!is.null(res_r) && !any(is.na(coef(res_r)))) {
-    ord <- order(coef(res_r))
-    estimates[r, ] <- coef(res_r)[ord]
-    se_r <- sqrt(diag(vcov(res_r)))
-    se_hat[r, ] <- se_r[ord]
-    ci_r <- confint(res_r, level = 1 - alpha)
-    ci_lower[r, ] <- ci_r[ord, 1]
-    ci_upper[r, ] <- ci_r[ord, 2]
-    converged[r] <- TRUE
-  }
+  # Sort the estimates, and everything that belongs to them
+  ord <- order(coef(res_r))
+  estimates[r, ] <- coef(res_r)[ord]
+  se_hat[r, ] <- sqrt(diag(vcov(res_r)))[ord]
+  ci_r <- confint(res_r, level = 1 - alpha)
+  ci_lower[r, ] <- ci_r[ord, 1]
+  ci_upper[r, ] <- ci_r[ord, 2]
+  converged[r] <- TRUE
 }
 ```
 
@@ -408,22 +406,21 @@ mc_table <- data.frame(
 )
 mc_table
 #>    component true mean_est     bias    rmse mean_se coverage_95
-#> 1 lambda_(1)  0.2   0.2151  0.01513 0.02827 0.06274      1.0000
-#> 2 lambda_(2)  0.3   0.2888 -0.01124 0.08127 0.11225      1.0000
-#> 3 lambda_(3)  0.5   0.6770  0.17699 0.54061 0.60901      0.6667
+#> 1 lambda_(1)  0.2   0.2151  0.01514 0.02827 0.06276      1.0000
+#> 2 lambda_(2)  0.3   0.2888 -0.01123 0.08127 0.11227      1.0000
+#> 3 lambda_(3)  0.5   0.6768  0.17680 0.54030 0.60877      0.6667
 ```
 
-Key observations:
+Three replicates only show the layout of the table. In the full study,
+look for these patterns:
 
-- **Bias** should be near zero for a correctly specified MLE.
-- **RMSE** reflects finite-sample variability; the smallest rate
-  ($\lambda_{(1)} = 0.2$) is typically estimated with larger relative
-  error because it contributes least to the system density (its
-  component is least likely to be the last to fail).
-- **Coverage** near 0.95 validates the Hessian-based confidence
-  intervals. Note that the SE ratio artifact — Hessian-based SEs
-  computed at the unsorted MLE, then reordered — can cause mild under-
-  or over-coverage.
+- **Bias** and **RMSE** are largest for the largest rates. At $n = 300$
+  the large-sample standard errors are 0.031, 0.128 and 0.244 for the
+  rates 0.2, 0.3 and 0.5. The component with the smallest rate is the
+  most likely to fail last, so the system lifetimes say most about it.
+- **Coverage** can differ from 0.95. Sorting mixes up components whose
+  rates are close compared with these standard errors, and the intervals
+  rely on a normal approximation.
 
 ## Observation Functors
 
@@ -433,9 +430,11 @@ recorded. Each functor maps a true system lifetime to an observed record
 
 ### Scheme 0: System lifetime with right-censoring
 
-`observe_right_censor(tau)` is the default: systems failing before
-$\tau$ are observed exactly, and those surviving past $\tau$ are
-right-censored.
+By default,
+[`rdata()`](https://queelius.github.io/likelihood.model/reference/rdata.html)
+records every system lifetime exactly. With `observe_right_censor(tau)`,
+systems failing before $\tau$ are observed exactly, and those surviving
+past $\tau$ are right-censored.
 
 ``` r
 # Different censoring times
@@ -508,11 +507,11 @@ for (tau in tau_values) {
                 n_right, est[1], est[2], est[3]))
   }
 }
-#> 5             28      0.1229      0.6073      3.3339
+#> 5             28      0.1229      0.6070      3.3315
 #> Inf            0      0.2554      0.2554      0.2554
 ```
 
-### Scheme 1: Periodic inspection
+### Periodic inspection of the system
 
 Under `observe_periodic(delta, tau)`, the system is inspected at times
 $\delta,2\delta,3\delta,\ldots$ The failure time is known only to lie
@@ -521,7 +520,7 @@ within the inspection interval containing it (interval-censored).
 ``` r
 obs_periodic <- observe_periodic(delta = 2, tau = 30)
 
-# System fails at t = 7.3 -> interval-censored to (6, 8]
+# System fails at t = 7.3 -> interval-censored to [6, 8)
 obs_periodic(7.3)
 #> $t
 #> [1] 6
@@ -556,9 +555,9 @@ table(df_s1$omega)
 # Fit under interval censoring
 res_s1 <- fit_fn(df_s1, n_starts = 1L)
 sort(coef(res_s1))
-#> [1] 0.1527 0.4575 0.5817
+#> [1] 0.1548 0.3700 0.9406
 ```
 
-Interval censoring retains more information than pure right-censoring at
-the same study duration, because every failure is localized to a finite
-window rather than lost entirely.
+Periodic inspection only brackets each failure, so it carries less
+information than continuous monitoring over the same study. In exchange,
+nobody has to record the moment of failure.

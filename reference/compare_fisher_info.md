@@ -1,8 +1,8 @@
 # Compare Fisher information across observation schemes
 
-For a given parameter configuration, computes the observed Fisher
-information under Scheme 0 (system only), Scheme 1 (periodic
-inspection), and Scheme 2 (complete component data) via simulation.
+For a parallel system with the given parameters, computes the Fisher
+information under Scheme 0 (exact system lifetime only), Scheme 1
+(periodic inspection), and Scheme 2 (complete component data).
 
 ## Usage
 
@@ -59,17 +59,11 @@ compare_fisher_info(
 
 A list with components:
 
-- `scheme0_det`:
+- `scheme0_det`, `scheme1_det`, `scheme2_det`:
 
-  Numeric vector of Scheme 0 information determinants (length `n_rep`).
-
-- `scheme1_det`:
-
-  Numeric vector of Scheme 1 information determinants.
-
-- `scheme2_det`:
-
-  Numeric vector of Scheme 2 (complete data) information determinants.
+  Numeric vectors of information determinants (length `n_rep`). Schemes
+  0 and 2 use expected information, which does not vary between
+  replicates.
 
 - `median_det`:
 
@@ -94,21 +88,29 @@ A list with components:
 
 ## Details
 
-The determinant of the observed information matrix is used as a scalar
-summary. Efficiency ratios indicate relative information content: a
-ratio less than 1 means the denominator scheme carries more information.
+The determinant of the information matrix is used as a scalar summary.
+Efficiency ratios indicate relative information content: a ratio less
+than 1 means the denominator scheme carries more information.
 
-For Scheme 2 (complete data), the Fisher information is computed
-analytically:
+For Scheme 0, the expected information is computed by numerical
+integration. Its determinant is 0 when some components have the same
+parameters, because the system lifetime then does not tell a small
+change in one of them from the same change in another.
+
+For Scheme 1, the observed information at the true parameter values is
+computed from simulated data via
+[`numDeriv::hessian`](https://rdrr.io/pkg/numDeriv/man/hessian.html).
+The few replicates whose matrix is not positive definite are dropped. If
+`n_valid` is well below `n_rep`, the median overstates the information
+of Scheme 1.
+
+For Scheme 2 (complete data), the expected information is known in
+closed form:
 
 - Exponential: \\I\_{jj} = n / \lambda_j^2\\ (diagonal).
 
 - Weibull: Block-diagonal with per-component 2x2 Fisher information
   matrices using the standard Weibull FIM formulas.
-
-For Schemes 0 and 1, the observed information is computed numerically
-via [`numDeriv::hessian`](https://rdrr.io/pkg/numDeriv/man/hessian.html)
-of the negative log-likelihood evaluated at the true parameter values.
 
 ## Examples
 
@@ -117,9 +119,9 @@ of the negative log-likelihood evaluated at the true parameter values.
 set.seed(1)
 result <- compare_fisher_info(rates = c(1, 2), n = 50, delta = 1.0, n_rep = 5)
 result$median_det
-#>   scheme0   scheme1   scheme2 
-#>  120.7422 1093.5996  625.0000 
+#>  scheme0  scheme1  scheme2 
+#>  52.8147 476.6838 625.0000 
 result$efficiency_01  # Scheme 0 vs Scheme 1
-#> [1] 0.110408
+#> [1] 0.1107961
 # }
 ```

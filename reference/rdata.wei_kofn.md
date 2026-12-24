@@ -47,25 +47,23 @@ schemes (censoring, periodic inspection, etc.). The output includes an
 
 ``` r
 model <- kofn(k = 2, m = 2, component = dfr_weibull())
-#> Error in dfr_weibull(): could not find function "dfr_weibull"
 gen <- rdata(model)
-#> Error: object 'model' not found
 set.seed(42)
 df <- gen(theta = c(1.5, 2.0, 2.0, 3.0), n = 50)
-#> Error in gen(theta = c(1.5, 2, 2, 3), n = 50): could not find function "gen"
 head(df)
-#>                                               
-#> 1 function (x, df1, df2, ncp, log = FALSE)    
-#> 2 {                                           
-#> 3     if (missing(ncp))                       
-#> 4         .Call(C_df, x, df1, df2, log)       
-#> 5     else .Call(C_dnf, x, df1, df2, ncp, log)
-#> 6 }                                           
+#>          t omega
+#> 1 3.144038 exact
+#> 2 3.087460 exact
+#> 3 2.877631 exact
+#> 4 1.477216 exact
+#> 5 5.404851 exact
+#> 6 1.613569 exact
 
 # With right-censoring
 df_cens <- gen(c(1.5, 2.0, 2.0, 3.0), 50,
                observe = observe_right_censor(tau = 3))
-#> Error in gen(c(1.5, 2, 2, 3), 50, observe = observe_right_censor(tau = 3)): could not find function "gen"
 table(df_cens$omega)
-#> Error: object 'df_cens' not found
+#> 
+#> exact right 
+#>    25    25 
 ```

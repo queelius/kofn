@@ -20,7 +20,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">kofn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -216,15 +216,11 @@ system CDF and survival</li>
 </h2>
 <p>The IE expansion gives closed-form log-likelihood contributions for
 all four observation types. Let
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝛌</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>λ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>λ</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\boldsymbol{\lambda} = (\lambda_1, \ldots, \lambda_m)</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>i</mi></msub><mo>⊆</mo><mo stretchy="false" form="prefix">{</mo><mn>1</mn><mo>,</mo><mi>…</mi><mo>,</mo><mi>m</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">C_i \subseteq \{1, \ldots, m\}</annotation></semantics></math>
-be the candidate set for observation
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>.</p>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝛌</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>λ</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>λ</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\boldsymbol{\lambda} = (\lambda_1, \ldots, \lambda_m)</annotation></semantics></math>.</p>
 <p><strong>Exact</strong> observation at
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>:
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>ℓ</mo><mi>i</mi></msub><mo>=</mo><mo>log</mo><munder><mo>∑</mo><mrow><mi>j</mi><mo>∈</mo><msub><mi>C</mi><mi>i</mi></msub></mrow></munder><msub><mi>w</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo>;</mo><mspace width="0.167em"></mspace><mi>𝛌</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">
-\ell_i = \log \sum_{j \in C_i} w_j(t;\, \boldsymbol{\lambda}).
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>ℓ</mo><mi>i</mi></msub><mo>=</mo><mo>log</mo><msub><mi>f</mi><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">y</mi><mi mathvariant="normal">s</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>log</mo><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>m</mi></munderover><msub><mi>w</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo>;</mo><mspace width="0.167em"></mspace><mi>𝛌</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\ell_i = \log f_{\mathrm{sys}}(t) = \log \sum_{j=1}^{m} w_j(t;\, \boldsymbol{\lambda}).
 </annotation></semantics></math></p>
 <p><strong>Right-censored</strong> at
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>
@@ -235,15 +231,15 @@ be the candidate set for observation
 <p><strong>Left-censored</strong> at
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>
 (system already failed):
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>ℓ</mo><mi>i</mi></msub><mo>=</mo><mo>log</mo><mfrac><mrow><munder><mo>∑</mo><mrow><mi>j</mi><mo>∈</mo><msub><mi>C</mi><mi>i</mi></msub></mrow></munder><msubsup><mo>∫</mo><mn>0</mn><mi>t</mi></msubsup><msub><mi>w</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mi>d</mi><mi>s</mi></mrow><mrow><msub><mi>F</mi><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">y</mi><mi mathvariant="normal">s</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo>;</mo><mspace width="0.167em"></mspace><mi>𝛌</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
-\ell_i = \log \frac{\sum_{j \in C_i} \int_0^{t} w_j(s)\,ds}
-{F_{\mathrm{sys}}(t;\, \boldsymbol{\lambda})}.
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>ℓ</mo><mi>i</mi></msub><mo>=</mo><mo>log</mo><msub><mi>F</mi><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">y</mi><mi mathvariant="normal">s</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo>;</mo><mspace width="0.167em"></mspace><mi>𝛌</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>log</mo><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>m</mi></munderover><msubsup><mo>∫</mo><mn>0</mn><mi>t</mi></msubsup><msub><mi>w</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mi>d</mi><mi>s</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\ell_i = \log F_{\mathrm{sys}}(t;\, \boldsymbol{\lambda})
+  = \log \sum_{j=1}^{m} \int_0^{t} w_j(s)\,ds.
 </annotation></semantics></math></p>
 <p><strong>Interval-censored</strong> on
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">(a, b]</annotation></semantics></math>:
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>ℓ</mo><mi>i</mi></msub><mo>=</mo><mo>log</mo><mfrac><mrow><munder><mo>∑</mo><mrow><mi>j</mi><mo>∈</mo><msub><mi>C</mi><mi>i</mi></msub></mrow></munder><msubsup><mo>∫</mo><mi>a</mi><mi>b</mi></msubsup><msub><mi>w</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mi>d</mi><mi>s</mi></mrow><mrow><msub><mi>F</mi><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">y</mi><mi mathvariant="normal">s</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>b</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><msub><mi>F</mi><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">y</mi><mi mathvariant="normal">s</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
-\ell_i = \log \frac{\sum_{j \in C_i} \int_a^{b} w_j(s)\,ds}
-{F_{\mathrm{sys}}(b) - F_{\mathrm{sys}}(a)}.
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>ℓ</mo><mi>i</mi></msub><mo>=</mo><mo>log</mo><mo minsize="1.2" maxsize="1.2" stretchy="false" form="prefix">[</mo><msub><mi>F</mi><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">y</mi><mi mathvariant="normal">s</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>b</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><msub><mi>F</mi><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">y</mi><mi mathvariant="normal">s</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo minsize="1.2" maxsize="1.2" stretchy="false" form="postfix">]</mo><mo>=</mo><mo>log</mo><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>m</mi></munderover><msubsup><mo>∫</mo><mi>a</mi><mi>b</mi></msubsup><msub><mi>w</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mi>d</mi><mi>s</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\ell_i = \log \bigl[F_{\mathrm{sys}}(b) - F_{\mathrm{sys}}(a)\bigr]
+  = \log \sum_{j=1}^{m} \int_a^{b} w_j(s)\,ds.
 </annotation></semantics></math></p>
 <p>All integrals
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mo>∫</mo><mi>a</mi><mi>b</mi></msubsup><msub><mi>w</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mi>d</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">\int_a^b w_j(s)\,ds</annotation></semantics></math>
@@ -280,7 +276,7 @@ automatically:</p>
 <h3 id="data-generation">Data generation<a class="anchor" aria-label="anchor" href="#data-generation"></a>
 </h3>
 <p>We generate
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">n = 100</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>50</mn></mrow><annotation encoding="application/x-tex">n = 50</annotation></semantics></math>
 system lifetimes from a 3-component parallel system with rates
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝛌</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>0.5</mn><mo>,</mo><mn>0.3</mn><mo>,</mo><mn>0.2</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\boldsymbol{\lambda} = (0.5, 0.3, 0.2)</annotation></semantics></math>
 under Scheme 0 (system lifetime only — no component-level
@@ -308,28 +304,28 @@ the system fails, not which component failed last. This is the Scheme 0
 <div class="section level3">
 <h3 id="fitting">Fitting<a class="anchor" aria-label="anchor" href="#fitting"></a>
 </h3>
-<p>The <code>fit(model)</code> closure performs multi-start L-BFGS-B
-optimization with Nelder-Mead fallback. Standard errors come from the
-observed Fisher information (inverse of the negative Hessian at the
-MLE).</p>
+<p>The <code>fit(model)</code> closure searches from several starting
+values; one is enough here. <code><a href="../reference/solve_mle.html">?solve_mle</a></code> describes the
+method. Standard errors come from the observed Fisher information
+(inverse of the negative Hessian at the MLE).</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_fn</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model</span><span class="op">)</span></span>
 <span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu">fit_fn</span><span class="op">(</span><span class="va">df</span>, n_starts <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># MLE estimates</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 0.2806 0.2804 0.3752</span></span>
+<span><span class="co">#&gt; [1] 0.3750 0.2805 0.2805</span></span>
 <span></span>
 <span><span class="co"># Standard errors</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 0.2911 0.2897 0.3313</span></span>
+<span><span class="co">#&gt; [1] 0.3320 0.2918 0.2918</span></span>
 <span></span>
 <span><span class="co"># 95% confidence intervals</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span></span>
 <span><span class="co">#&gt;           2.5%  97.5%</span></span>
-<span><span class="co">#&gt; param1 -0.2899 0.8511</span></span>
-<span><span class="co">#&gt; param2 -0.2875 0.8482</span></span>
-<span><span class="co">#&gt; param3 -0.2741 1.0244</span></span>
+<span><span class="co">#&gt; param1 -0.2757 1.0256</span></span>
+<span><span class="co">#&gt; param2 -0.2914 0.8525</span></span>
+<span><span class="co">#&gt; param3 -0.2914 0.8525</span></span>
 <span></span>
 <span><span class="co"># Log-likelihood, AIC, BIC</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>loglik <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span>, AIC <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span>, BIC <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span><span class="op">)</span></span>
@@ -339,18 +335,18 @@ MLE).</p>
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Maximum likelihood estimator of type solver_result is normally distributed.</span></span>
 <span><span class="co">#&gt; The estimates of the parameters are given by:</span></span>
-<span><span class="co">#&gt; [1] 0.2806 0.2804 0.3752</span></span>
-<span><span class="co">#&gt; The standard error is  0.2911 0.2897 0.3313 .</span></span>
+<span><span class="co">#&gt; [1] 0.3750 0.2805 0.2805</span></span>
+<span><span class="co">#&gt; The standard error is  0.332 0.2918 0.2918 .</span></span>
 <span><span class="co">#&gt; The asymptotic 95% confidence interval of the parameters are given by:</span></span>
 <span><span class="co">#&gt;           2.5%  97.5%</span></span>
-<span><span class="co">#&gt; param1 -0.2899 0.8511</span></span>
-<span><span class="co">#&gt; param2 -0.2875 0.8482</span></span>
-<span><span class="co">#&gt; param3 -0.2741 1.0244</span></span>
+<span><span class="co">#&gt; param1 -0.2757 1.0256</span></span>
+<span><span class="co">#&gt; param2 -0.2914 0.8525</span></span>
+<span><span class="co">#&gt; param3 -0.2914 0.8525</span></span>
 <span><span class="co">#&gt; The MSE of the individual components in a multivariate estimator is:</span></span>
 <span><span class="co">#&gt;          [,1]     [,2]     [,3]</span></span>
-<span><span class="co">#&gt; [1,]  0.08473 -0.07158 -0.02457</span></span>
-<span><span class="co">#&gt; [2,] -0.07158  0.08395 -0.02359</span></span>
-<span><span class="co">#&gt; [3,] -0.02457 -0.02359  0.10974</span></span>
+<span><span class="co">#&gt; [1,]  0.11021 -0.02423 -0.02422</span></span>
+<span><span class="co">#&gt; [2,] -0.02423  0.08516 -0.07232</span></span>
+<span><span class="co">#&gt; [3,] -0.02422 -0.07232  0.08516</span></span>
 <span><span class="co">#&gt; The log-likelihood is  -128.4 .</span></span>
 <span><span class="co">#&gt; The AIC is  262.9 .</span></span></code></pre></div>
 <p>Every method used above, <code>coef</code>, <code>vcov</code>,
@@ -381,16 +377,16 @@ MLE stack.</p>
 <span><span class="op">)</span></span>
 <span><span class="va">comparison</span></span>
 <span><span class="co">#&gt;        component true estimate     se ci_lower ci_upper covered</span></span>
-<span><span class="co">#&gt; param1         1  0.5   0.2806 0.2911  -0.2899   0.8511    TRUE</span></span>
-<span><span class="co">#&gt; param2         2  0.3   0.2804 0.2897  -0.2875   0.8482    TRUE</span></span>
-<span><span class="co">#&gt; param3         3  0.2   0.3752 0.3313  -0.2741   1.0244    TRUE</span></span></code></pre></div>
+<span><span class="co">#&gt; param1         1  0.5   0.3750 0.3320  -0.2757   1.0256    TRUE</span></span>
+<span><span class="co">#&gt; param2         2  0.3   0.2805 0.2918  -0.2914   0.8525    TRUE</span></span>
+<span><span class="co">#&gt; param3         3  0.2   0.2805 0.2918  -0.2914   0.8525    TRUE</span></span></code></pre></div>
 </div>
 </div>
 <div class="section level2">
 <h2 id="permutation-symmetry">Permutation Symmetry<a class="anchor" aria-label="anchor" href="#permutation-symmetry"></a>
 </h2>
-<p>Under Scheme 0, all components are candidates for every observation.
-The log-likelihood is then <strong>invariant under permutation</strong>
+<p>Under Scheme 0, nothing tells which component is which. The
+log-likelihood is therefore <strong>invariant under permutation</strong>
 of the parameter vector: swapping
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mn>1</mn></msub><mo>↔</mo><msub><mi>λ</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\lambda_1 \leftrightarrow \lambda_2</annotation></semantics></math>
 yields the same log-likelihood value. This means there are
@@ -427,10 +423,11 @@ This symmetry has two important consequences:</p>
 <li><p><strong>Initialization matters.</strong> The optimizer may
 converge to any of the
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mi>!</mi></mrow><annotation encoding="application/x-tex">m!</annotation></semantics></math>
-equivalent modes. The <code><a href="../reference/default_init_exp.html">default_init_exp()</a></code> function uses a
-<strong>spread initialization</strong> — rates spaced as
-<code>lam0 * seq(0.5, 1.5, length.out = m)</code> — to break the
-symmetry and consistently find the ascending-order mode.</p></li>
+equivalent modes. Equal rates are a stationary point, so a search must
+not start there. The default starting rates are spread out in ascending
+order, as <code>lam0 * seq(0.5, 1.5, length.out = m)</code>. The
+estimates often come out in that order too, but this is not
+guaranteed.</p></li>
 <li><p><strong>Sorted matching for Monte Carlo.</strong> When evaluating
 estimator performance across replications, we sort both the estimates
 and the true parameters in ascending order before computing bias, RMSE,
@@ -445,13 +442,14 @@ simulation. For each replicate, we generate data from the true model,
 fit the MLE, and record the estimates, standard errors, and confidence
 interval coverage.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Small demo: R = 5 replications for illustration (keeps build &lt; 30 sec).</span></span>
-<span><span class="co"># Set run_long = TRUE above for the full R = 100 simulation.</span></span>
+<code class="sourceCode R"><span><span class="co"># Three small replicates by default, to keep the build short.  Set</span></span>
+<span><span class="co"># run_long &lt;- TRUE at the top of the source for a study of a useful size.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2026</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">R</span> <span class="op">&lt;-</span> <span class="fl">3</span></span>
-<span><span class="va">n_mc</span> <span class="op">&lt;-</span> <span class="fl">50</span></span>
-<span><span class="va">alpha</span> <span class="op">&lt;-</span> <span class="fl">0.05</span></span>
+<span><span class="va">R</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="va">run_long</span><span class="op">)</span> <span class="fl">100</span> <span class="kw">else</span> <span class="fl">3</span>          <span class="co"># Monte Carlo replications</span></span>
+<span><span class="va">n_mc</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="va">run_long</span><span class="op">)</span> <span class="fl">300</span> <span class="kw">else</span> <span class="fl">50</span>      <span class="co"># Sample size per replicate</span></span>
+<span><span class="va">starts_mc</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="va">run_long</span><span class="op">)</span> <span class="fl">10L</span> <span class="kw">else</span> <span class="fl">1L</span> <span class="co"># Starting values per fit</span></span>
+<span><span class="va">alpha</span> <span class="op">&lt;-</span> <span class="fl">0.05</span>                          <span class="co"># Significance level</span></span>
 <span></span>
 <span><span class="va">theta_true_mc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">0.3</span>, <span class="fl">0.2</span><span class="op">)</span></span>
 <span><span class="va">theta_sorted</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="va">theta_true_mc</span><span class="op">)</span></span>
@@ -460,26 +458,22 @@ interval coverage.</p>
 <span><span class="va">gen_mc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/likelihood.model/reference/rdata.html" class="external-link">rdata</a></span><span class="op">(</span><span class="va">model</span><span class="op">)</span></span>
 <span><span class="va">fit_mc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">estimates</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="cn">NA</span>, nrow <span class="op">=</span> <span class="va">R</span>, ncol <span class="op">=</span> <span class="va">m_mc</span><span class="op">)</span></span>
-<span><span class="va">se_hat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="cn">NA</span>, nrow <span class="op">=</span> <span class="va">R</span>, ncol <span class="op">=</span> <span class="va">m_mc</span><span class="op">)</span></span>
-<span><span class="va">ci_lower</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="cn">NA</span>, nrow <span class="op">=</span> <span class="va">R</span>, ncol <span class="op">=</span> <span class="va">m_mc</span><span class="op">)</span></span>
-<span><span class="va">ci_upper</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="cn">NA</span>, nrow <span class="op">=</span> <span class="va">R</span>, ncol <span class="op">=</span> <span class="va">m_mc</span><span class="op">)</span></span>
+<span><span class="va">estimates</span> <span class="op">&lt;-</span> <span class="va">se_hat</span> <span class="op">&lt;-</span> <span class="va">ci_lower</span> <span class="op">&lt;-</span> <span class="va">ci_upper</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="cn">NA</span>, nrow <span class="op">=</span> <span class="va">R</span>, ncol <span class="op">=</span> <span class="va">m_mc</span><span class="op">)</span></span>
 <span><span class="va">converged</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/logical.html" class="external-link">logical</a></span><span class="op">(</span><span class="va">R</span><span class="op">)</span></span>
 <span></span>
 <span><span class="kw">for</span> <span class="op">(</span><span class="va">r</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">R</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">df_r</span> <span class="op">&lt;-</span> <span class="fu">gen_mc</span><span class="op">(</span>theta <span class="op">=</span> <span class="va">theta_true_mc</span>, n <span class="op">=</span> <span class="va">n_mc</span><span class="op">)</span></span>
-<span>  <span class="va">res_r</span> <span class="op">&lt;-</span> <span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span><span class="fu">fit_mc</span><span class="op">(</span><span class="va">df_r</span>, n_starts <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span>, error <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="cn">NULL</span><span class="op">)</span></span>
+<span>  <span class="va">res_r</span> <span class="op">&lt;-</span> <span class="fu">fit_mc</span><span class="op">(</span><span class="va">df_r</span>, n_starts <span class="op">=</span> <span class="va">starts_mc</span><span class="op">)</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="va">res_r</span><span class="op">$</span><span class="va">converged</span><span class="op">)</span> <span class="kw">next</span></span>
 <span></span>
-<span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">res_r</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/any.html" class="external-link">any</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">res_r</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">ord</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">res_r</span><span class="op">)</span><span class="op">)</span></span>
-<span>    <span class="va">estimates</span><span class="op">[</span><span class="va">r</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">res_r</span><span class="op">)</span><span class="op">[</span><span class="va">ord</span><span class="op">]</span></span>
-<span>    <span class="va">se_r</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">res_r</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span>    <span class="va">se_hat</span><span class="op">[</span><span class="va">r</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="va">se_r</span><span class="op">[</span><span class="va">ord</span><span class="op">]</span></span>
-<span>    <span class="va">ci_r</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">res_r</span>, level <span class="op">=</span> <span class="fl">1</span> <span class="op">-</span> <span class="va">alpha</span><span class="op">)</span></span>
-<span>    <span class="va">ci_lower</span><span class="op">[</span><span class="va">r</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="va">ci_r</span><span class="op">[</span><span class="va">ord</span>, <span class="fl">1</span><span class="op">]</span></span>
-<span>    <span class="va">ci_upper</span><span class="op">[</span><span class="va">r</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="va">ci_r</span><span class="op">[</span><span class="va">ord</span>, <span class="fl">2</span><span class="op">]</span></span>
-<span>    <span class="va">converged</span><span class="op">[</span><span class="va">r</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">TRUE</span></span>
-<span>  <span class="op">}</span></span>
+<span>  <span class="co"># Sort the estimates, and everything that belongs to them</span></span>
+<span>  <span class="va">ord</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">res_r</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">estimates</span><span class="op">[</span><span class="va">r</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">res_r</span><span class="op">)</span><span class="op">[</span><span class="va">ord</span><span class="op">]</span></span>
+<span>  <span class="va">se_hat</span><span class="op">[</span><span class="va">r</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">res_r</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="va">ord</span><span class="op">]</span></span>
+<span>  <span class="va">ci_r</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">res_r</span>, level <span class="op">=</span> <span class="fl">1</span> <span class="op">-</span> <span class="va">alpha</span><span class="op">)</span></span>
+<span>  <span class="va">ci_lower</span><span class="op">[</span><span class="va">r</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="va">ci_r</span><span class="op">[</span><span class="va">ord</span>, <span class="fl">1</span><span class="op">]</span></span>
+<span>  <span class="va">ci_upper</span><span class="op">[</span><span class="va">r</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="va">ci_r</span><span class="op">[</span><span class="va">ord</span>, <span class="fl">2</span><span class="op">]</span></span>
+<span>  <span class="va">converged</span><span class="op">[</span><span class="va">r</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">TRUE</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="results">Results<a class="anchor" aria-label="anchor" href="#results"></a>
@@ -518,26 +512,23 @@ we compute bias, RMSE, and coverage:</p>
 <span><span class="op">)</span></span>
 <span><span class="va">mc_table</span></span>
 <span><span class="co">#&gt;    component true mean_est     bias    rmse mean_se coverage_95</span></span>
-<span><span class="co">#&gt; 1 lambda_(1)  0.2   0.2151  0.01513 0.02827 0.06274      1.0000</span></span>
-<span><span class="co">#&gt; 2 lambda_(2)  0.3   0.2888 -0.01124 0.08127 0.11225      1.0000</span></span>
-<span><span class="co">#&gt; 3 lambda_(3)  0.5   0.6770  0.17699 0.54061 0.60901      0.6667</span></span></code></pre></div>
-<p>Key observations:</p>
+<span><span class="co">#&gt; 1 lambda_(1)  0.2   0.2151  0.01514 0.02827 0.06276      1.0000</span></span>
+<span><span class="co">#&gt; 2 lambda_(2)  0.3   0.2888 -0.01123 0.08127 0.11227      1.0000</span></span>
+<span><span class="co">#&gt; 3 lambda_(3)  0.5   0.6768  0.17680 0.54030 0.60877      0.6667</span></span></code></pre></div>
+<p>Three replicates only show the layout of the table. In the full
+study, look for these patterns:</p>
 <ul>
 <li>
-<strong>Bias</strong> should be near zero for a correctly specified
-MLE.</li>
+<strong>Bias</strong> and <strong>RMSE</strong> are largest for the
+largest rates. At
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>300</mn></mrow><annotation encoding="application/x-tex">n = 300</annotation></semantics></math>
+the large-sample standard errors are 0.031, 0.128 and 0.244 for the
+rates 0.2, 0.3 and 0.5. The component with the smallest rate is the most
+likely to fail last, so the system lifetimes say most about it.</li>
 <li>
-<strong>RMSE</strong> reflects finite-sample variability; the
-smallest rate
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow></msub><mo>=</mo><mn>0.2</mn></mrow><annotation encoding="application/x-tex">\lambda_{(1)} = 0.2</annotation></semantics></math>)
-is typically estimated with larger relative error because it contributes
-least to the system density (its component is least likely to be the
-last to fail).</li>
-<li>
-<strong>Coverage</strong> near 0.95 validates the Hessian-based
-confidence intervals. Note that the SE ratio artifact — Hessian-based
-SEs computed at the unsorted MLE, then reordered — can cause mild under-
-or over-coverage.</li>
+<strong>Coverage</strong> can differ from 0.95. Sorting mixes up
+components whose rates are close compared with these standard errors,
+and the intervals rely on a normal approximation.</li>
 </ul>
 </div>
 </div>
@@ -551,8 +542,9 @@ bounds).</p>
 <div class="section level3">
 <h3 id="scheme-0-system-lifetime-with-right-censoring">Scheme 0: System lifetime with right-censoring<a class="anchor" aria-label="anchor" href="#scheme-0-system-lifetime-with-right-censoring"></a>
 </h3>
-<p><code>observe_right_censor(tau)</code> is the default: systems
-failing before
+<p>By default, <code><a href="https://queelius.github.io/likelihood.model/reference/rdata.html" class="external-link">rdata()</a></code> records every system lifetime
+exactly. With <code>observe_right_censor(tau)</code>, systems failing
+before
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
 are observed exactly, and those surviving past
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
@@ -628,11 +620,11 @@ survivor).</p>
 <span>                <span class="va">n_right</span>, <span class="va">est</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="va">est</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>, <span class="va">est</span><span class="op">[</span><span class="fl">3</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="op">}</span></span>
 <span><span class="op">}</span></span>
-<span><span class="co">#&gt; 5             28      0.1229      0.6073      3.3339</span></span>
+<span><span class="co">#&gt; 5             28      0.1229      0.6070      3.3315</span></span>
 <span><span class="co">#&gt; Inf            0      0.2554      0.2554      0.2554</span></span></code></pre></div>
 </div>
 <div class="section level3">
-<h3 id="scheme-1-periodic-inspection">Scheme 1: Periodic inspection<a class="anchor" aria-label="anchor" href="#scheme-1-periodic-inspection"></a>
+<h3 id="periodic-inspection-of-the-system">Periodic inspection of the system<a class="anchor" aria-label="anchor" href="#periodic-inspection-of-the-system"></a>
 </h3>
 <p>Under <code>observe_periodic(delta, tau)</code>, the system is
 inspected at times
@@ -642,7 +634,7 @@ containing it (interval-censored).</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">obs_periodic</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/observe_periodic.html">observe_periodic</a></span><span class="op">(</span>delta <span class="op">=</span> <span class="fl">2</span>, tau <span class="op">=</span> <span class="fl">30</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># System fails at t = 7.3 -&gt; interval-censored to (6, 8]</span></span>
+<span><span class="co"># System fails at t = 7.3 -&gt; interval-censored to [6, 8)</span></span>
 <span><span class="fu">obs_periodic</span><span class="op">(</span><span class="fl">7.3</span><span class="op">)</span></span>
 <span><span class="co">#&gt; $t</span></span>
 <span><span class="co">#&gt; [1] 6</span></span>
@@ -675,10 +667,10 @@ containing it (interval-censored).</p>
 <span><span class="co"># Fit under interval censoring</span></span>
 <span><span class="va">res_s1</span> <span class="op">&lt;-</span> <span class="fu">fit_fn</span><span class="op">(</span><span class="va">df_s1</span>, n_starts <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">res_s1</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 0.1527 0.4575 0.5817</span></span></code></pre></div>
-<p>Interval censoring retains more information than pure right-censoring
-at the same study duration, because every failure is localized to a
-finite window rather than lost entirely.</p>
+<span><span class="co">#&gt; [1] 0.1548 0.3700 0.9406</span></span></code></pre></div>
+<p>Periodic inspection only brackets each failure, so it carries less
+information than continuous monitoring over the same study. In exchange,
+nobody has to record the moment of failure.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

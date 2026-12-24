@@ -40,12 +40,9 @@ generics `density`, `surv`, and `cdf`.
 
 ``` r
 model <- kofn(k = 2, m = 2, component = dfr_weibull())
-#> Error in dfr_weibull(): could not find function "dfr_weibull"
 ll <- loglik(model)
-#> Error: object 'model' not found
 set.seed(1)
 df <- rdata(model)(c(1.5, 2.0, 2.0, 3.0), n = 30)
-#> Error: object 'model' not found
 ll(df, c(1.5, 2.0, 2.0, 3.0))
-#> Error in ll(df, c(1.5, 2, 2, 3)): could not find function "ll"
+#> [1] -44.88495
 ```

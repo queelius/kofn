@@ -12,7 +12,7 @@ weibull_S_sys(t, shapes, scales)
 
 - t:
 
-  Numeric scalar. Time point.
+  Numeric vector of times.
 
 - shapes:
 
@@ -24,4 +24,4 @@ weibull_S_sys(t, shapes, scales)
 
 ## Value
 
-Numeric scalar S_sys(t).
+Numeric vector S_sys(t).

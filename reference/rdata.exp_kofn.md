@@ -34,7 +34,7 @@ Workflow:
 
 1.  Generate i.i.d. exponential component lifetimes.
 
-2.  Compute system lifetime as the (m - k + 1)-th order statistic.
+2.  Compute system lifetime as the k-th order statistic.
 
 3.  Apply the observation functor (exact observation by default).
 
@@ -42,24 +42,22 @@ Workflow:
 
 ``` r
 model <- kofn(k = 3, m = 3, component = dfr_exponential())
-#> Error in dfr_exponential(): could not find function "dfr_exponential"
 gen <- rdata(model)
-#> Error: object 'model' not found
 set.seed(1)
 df <- gen(theta = c(1, 2, 3), n = 20)
-#> Error in gen(theta = c(1, 2, 3), n = 20): could not find function "gen"
 head(df)
-#>                                               
-#> 1 function (x, df1, df2, ncp, log = FALSE)    
-#> 2 {                                           
-#> 3     if (missing(ncp))                       
-#> 4         .Call(C_df, x, df1, df2, log)       
-#> 5     else .Call(C_dnf, x, df1, df2, ncp, log)
-#> 6 }                                           
+#>           t omega
+#> 1 1.1822576 exact
+#> 2 1.1816428 exact
+#> 3 0.4307539 exact
+#> 4 0.4177018 exact
+#> 5 0.4360686 exact
+#> 6 2.8949685 exact
 
 # With right-censoring
 df2 <- gen(c(1, 2, 3), n = 20, observe = observe_right_censor(tau = 2))
-#> Error in gen(c(1, 2, 3), n = 20, observe = observe_right_censor(tau = 2)): could not find function "gen"
 table(df2$omega)
-#> Error: object 'df2' not found
+#> 
+#> exact right 
+#>    15     5 
 ```

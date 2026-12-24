@@ -1,7 +1,7 @@
-# Determinant of a positive-definite Hessian, or NA
+# Determinant of the information matrix, or NA
 
-Computes the numerical Hessian, checks finite-ness and positive
-definiteness, and returns `det(H)` or `NA`.
+Computes the Hessian of `neg_ll` numerically, checks finite-ness and
+positive definiteness, and returns its determinant or `NA`.
 
 ## Usage
 

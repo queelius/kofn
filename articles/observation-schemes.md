@@ -181,9 +181,9 @@ results <- lapply(names(schemes), function(nm) {
   ests <- matrix(NA, nrow = R, ncol = 2)
   for (r in seq_len(R)) {
     df <- gen(theta, n, observe = schemes[[nm]])
-    res <- tryCatch(fit_fn(df, n_starts = 1L), error = function(e) NULL)
-    if (!is.null(res) && !any(is.na(coef(res))))
-      ests[r, ] <- sort(coef(res))
+    # fit() warns when a sample has no maximum. Such fits are left out here.
+    res <- suppressWarnings(fit_fn(df, n_starts = 1L))
+    if (res$converged) ests[r, ] <- sort(coef(res))
   }
   ok <- complete.cases(ests)
   errs <- sweep(ests[ok, , drop = FALSE], 2, theta_sorted)
@@ -200,26 +200,29 @@ scheme_rmse
 #>        scheme rmse_1 rmse_2 converged
 #> 1       exact  0.130  0.372         3
 #> 2  right_tau3  0.127  3.083         3
-#> 3  right_tau1  0.220  2.369         3
-#> 4 periodic_d1  0.040  4.670         3
+#> 3  right_tau1  0.220  2.370         3
+#> 4 periodic_d1  0.049  1.602         2
 #> 5   left_tau1  0.130  0.524         3
 ```
 
-Key patterns:
+Three replicates only show the method. What to expect from a larger
+study:
 
 - **Right-censoring** degrades as `tau` decreases – more observations
   are lost to censoring, reducing the effective sample size.
-- **Periodic inspection** trades exact times for interval bounds. The
-  interval-censored likelihood surface is flatter, which can cause
-  occasional optimizer outliers that inflate the RMSE.
+- **Periodic inspection** trades exact times for interval bounds, which
+  also carry less information.
 - **Left-censoring** at `tau = 1` has little effect here because most
   parallel system lifetimes exceed 1 (mean $\approx 2.3$).
   Left-censoring would hurt more if `tau` were closer to the median
   system lifetime.
 
-Note that the parallel system’s permutation symmetry dominates these
-differences – the optimizer’s ability to separate two rates depends more
-on the likelihood geometry than on the observation scheme.
+Under every scheme the larger rate (`rmse_2`) is much harder to
+estimate, because its component usually fails first and leaves little
+trace in the system lifetime. In some samples the likelihood keeps
+rising as that rate grows, so there is no maximum.
+[`fit()`](https://generics.r-lib.org/reference/fit.html) then sets
+`converged` to `FALSE`.
 
 ## Mixed Observation Environments
 
@@ -252,5 +255,5 @@ resulting data identically, dispatching on the per-row `omega` values.
 fit_fn <- fit(model)
 res_mix <- fit_fn(df_mix, n_starts = 1L)
 sort(coef(res_mix))
-#> [1] 0.4797 7.1992
+#> [1] 0.4797 7.1995
 ```

@@ -27,5 +27,5 @@ Integer number of components.
 
 ``` r
 ncomponents(kofn(k = 5, m = 5, component = dfr_exponential()))
-#> Error in ncomponents(kofn(k = 5, m = 5, component = dfr_exponential())): could not find function "ncomponents"
+#> [1] 5
 ```

@@ -46,26 +46,24 @@ model and peel back the layers.
 
 ## A running example
 
-We will use a 3-component series system. The system fails when the first
-component fails (series, $k = 1$); component lifetimes are i.i.d.
-exponential with unknown rates. Series is the cleanest case for
-demonstrating the ecosystem generics; richer configurations (and the
-identifiability issues that come with them) are the subject of other
-vignettes.
+We will use a 2-component parallel system. The system fails when both
+components have failed ($k = m = 2$); component lifetimes are
+independent and exponential with unknown rates. A series system would
+not do: its lifetimes depend on the rates only through their sum.
 
 ``` r
 library(kofn)
 library(flexhaz)
 set.seed(42)
 
-model <- kofn(k = 1, m = 3, component = dfr_exponential())
+model <- kofn(k = 2, m = 2, component = dfr_exponential())
 gen   <- rdata(model)
-df    <- gen(theta = c(0.3, 0.8, 1.5), n = 100)
+df    <- gen(theta = c(0.5, 1.5), n = 200)
 head(df, 3)
-#>            t omega
-#> 1 0.54158264 exact
-#> 2 0.08642963 exact
-#> 3 0.16561603 exact
+#>           t omega
+#> 1 0.5415826 exact
+#> 2 1.3217905 exact
+#> 3 0.5669821 exact
 ```
 
 The object `model` is our entry point into the ecosystem. It is an S3
@@ -90,18 +88,19 @@ ll <- loglik(model)                  # ll: function(df, par) -> numeric
 sc <- score(model)                   # sc: function(df, par) -> gradient
 H  <- hess_loglik(model)             # H:  function(df, par) -> Hessian
 
-par0 <- c(0.3, 0.8, 1.5)
+par0 <- c(0.5, 1.5)
 ll(df, par0)
-#> [1] -22.51077
+#> [1] -367.7475
 sc(df, par0)
-#> [1] -6.946891 -6.946891 -6.946891
+#> [1] -60.362404  -4.379253
 ```
 
-The package implements `loglik.exp_kofn` and `score.exp_kofn` as S3
-methods. The generic dispatch is what makes it possible for any other
-package, one that only knows about `likelihood_model` objects, to
-consume a `kofn` model without knowing anything about k-out-of-m
-systems. This is the payoff of conforming to a published interface.
+The package implements only `loglik.exp_kofn`. `score` and `hess_loglik`
+fall back on the numerical derivatives of `likelihood.model`. The
+generic dispatch is what makes it possible for any other package, one
+that only knows about `likelihood_model` objects, to consume a `kofn`
+model without knowing anything about k-out-of-m systems. This is the
+payoff of conforming to a published interface.
 
 `likelihood.model` also provides `rdata` (a closure factory for
 simulating data from the model) and `assumptions` (a description of what
@@ -111,7 +110,7 @@ the model assumes). `kofn` implements both.
 assumptions(model)[1:3]              # first 3 assumptions
 #> [1] "independent component lifetimes"             
 #> [2] "exponential component lifetime distributions"
-#> [3] "1-out-of-3 system structure"
+#> [3] "2-out-of-2 system structure"
 ```
 
 ## Layer 2: the optimizer (`compositional.mle`)
@@ -119,15 +118,15 @@ assumptions(model)[1:3]              # first 3 assumptions
 `fit(model)` returns a closure that optimizes the likelihood. Internally
 it delegates to
 [`kofn::solve_mle`](https://queelius.github.io/kofn/reference/solve_mle.md),
-which wraps `compositional.mle`’s L-BFGS-B primary solver with a
-log-scale Nelder-Mead fallback. That detail is intentionally opaque to
-the caller.
+which runs `compositional.mle`’s BFGS solver over the logarithms of the
+parameters, with Nelder-Mead as a fallback. That detail is intentionally
+opaque to the caller.
 
 ``` r
 fit_fn <- fit(model)
 res <- fit_fn(df, n_starts = 1L)
 round(coef(res), 3)
-#> [1] 1.458 0.581 0.163
+#> [1] 0.439 1.330
 ```
 
 What if you want a different optimization strategy? You do not have to
@@ -144,13 +143,12 @@ prob <- mle_problem(
 )
 
 # Sequential: grid search as a warm start, then L-BFGS-B for polish
-strategy <- grid_search(lower = rep(0.05, 3),
-                         upper = rep(2.0, 3), n = 3) %>>%
-            lbfgsb(lower = rep(1e-10, 3))
-res_chain <- strategy(prob, theta0 = rep(0.5, 3))
+strategy <- grid_search(lower = rep(0.05, 2),
+                         upper = rep(2.0, 2), n = 5) %>>%
+            lbfgsb(lower = rep(1e-10, 2))
+res_chain <- strategy(prob, theta0 = c(0.5, 1))
 round(coef(res_chain), 3)
-#>  Var1  Var2  Var3 
-#> 0.084 0.084 2.034
+#> [1] 1.330 0.439
 ```
 
 The `%>>%` operator is **sequential composition**: run the first solver,
@@ -159,11 +157,15 @@ race**), which runs two solvers in parallel and keeps whichever gets a
 higher log-likelihood:
 
 ``` r
-race <- lbfgsb(lower = rep(1e-10, 3)) %|% nelder_mead()
-res_race <- race(prob, theta0 = rep(0.5, 3))
+race <- lbfgsb(lower = rep(1e-10, 2)) %|% nelder_mead()
+res_race <- race(prob, theta0 = c(0.5, 1))
 round(coef(res_race), 3)
-#> [1] 0.734 0.734 0.734
+#> [1] 0.439 1.330
 ```
+
+The estimates agree except for their order. Swapping the two components
+leaves the likelihood of system lifetimes unchanged, so there are two
+equal maxima.
 
 Neither composition operator is defined in `kofn`. They apply to any MLE
 problem specified through `mle_problem`. `kofn` simply built its
@@ -179,35 +181,31 @@ classes), not from `kofn`:
 library(algebraic.mle)
 
 round(coef(res), 3)                  # point estimates
-#> [1] 1.458 0.581 0.163
+#> [1] 0.439 1.330
 round(se(res), 3)                    # standard errors
-#> [1]  6.232 14.575 30.840
-round(confint(res), 3)[1:3, ]        # 95% CIs, first three params
-#>           2.5%  97.5%
-#> param1 -10.757 13.673
-#> param2 -27.985 29.146
-#> param3 -60.282 60.608
+#> [1] 0.034 0.259
+round(confint(res), 3)               # 95% confidence intervals
+#>         2.5% 97.5%
+#> param1 0.372 0.505
+#> param2 0.823 1.837
 logLik(res)                          # log-likelihood
-#> 'log Lik.' -21.05276 (df=3)
+#> 'log Lik.' -365.4126 (df=2)
 AIC(res); BIC(res)                   # information criteria
-#> [1] 48.10552
-#> [1] 55.92103
+#> [1] 734.8251
+#> [1] 741.4218
 nobs(res); nparams(res)              # bookkeeping
-#> [1] 100
-#> [1] 3
+#> [1] 200
+#> [1] 2
 ```
 
 Beyond the classics, `algebraic.mle` supplies inference-theoretic
 machinery:
 
 ``` r
-round(bias(res), 4)                  # O(1/n) bias (zero for MLE at truth)
-#> [1] 0 0 0
-round(observed_fim(res), 1)[1:3, 1:3]  # observed Fisher information
-#>      [,1] [,2] [,3]
-#> [1,] 43.8 17.5  4.9
-#> [2,] 17.5  7.0  2.0
-#> [3,]  4.9  2.0  0.6
+round(observed_fim(res), 1)          # observed Fisher information
+#>       [,1] [,2]
+#> [1,] 993.3 44.7
+#> [2,]  44.7 17.0
 ```
 
 The payoff for bundling these under one class becomes clear when we
@@ -215,18 +213,21 @@ compose estimates. Suppose we run the same experiment twice (independent
 replicates) and want to pool them:
 
 ``` r
-df2  <- gen(theta = c(0.3, 0.8, 1.5), n = 100)
+df2  <- gen(theta = c(0.5, 1.5), n = 200)
 res1 <- fit_fn(df,  n_starts = 1L)
 res2 <- fit_fn(df2, n_starts = 1L)
 
 pooled <- combine(res1, res2)        # inverse-variance weighted
 round(coef(pooled), 3)
-#> [1]  2.207 -1.362  0.393
+#> [1] 0.454 1.404
 round(se(pooled), 3)
-#> [1]  7.005  5.752 81.762
-nobs(pooled)                         # 200 = 100 + 100
-#> [1] 200
+#> [1] 0.024 0.225
+nobs(pooled)                         # 400 = 200 + 200
+#> [1] 400
 ```
+
+Pooling needs the components in the same order in both fits. Here the
+default starting values put the slower component first both times.
 
 `combine` is not a `kofn` function. It is defined in `algebraic.mle` for
 any MLE object whose asymptotic covariance is known. `kofn` gets it
@@ -247,23 +248,33 @@ class(d)
 ```
 
 This matters when you want to reason about the sampling distribution of
-derived quantities. For a redundant system, the mean time to the first
-failure is a nonlinear function of the rates; its sampling distribution
-can be obtained through the delta method, but
+derived quantities. The mean lifetime of the system is a nonlinear
+function of the rates.
 [`algebraic.mle::rmap`](https://queelius.github.io/algebraic.dist/reference/rmap.html)
-does the bookkeeping automatically:
+finds its standard error with the delta method, which is the default:
 
 ``` r
-# g(lambda) = 1/sum(lambda): mean time to first failure (series system)
-g <- function(lam) 1 / sum(lam)
-res_mttff <- rmap(res, g)
-round(coef(res_mttff), 3)            # point estimate
-#> [1] 0.454
-round(se(res_mttff), 4)              # delta-method SE
-#> [1] 0.4461
+# Mean of the larger of two exponential lifetimes
+g <- function(lam) 1 / lam[1] + 1 / lam[2] - 1 / sum(lam)
+res_mean <- rmap(res, g)
+round(coef(res_mean), 3)             # point estimate
+#> [1] 2.466
+round(se(res_mean), 3)               # delta-method SE
+#> [1] 0.155
 ```
 
-The delta method is general. Nothing above is specific to `kofn`.
+`rmap(res, g, method = "mc")` simulates from the normal approximation
+instead. Use it when `g` is not differentiable. Its answer changes a
+little from call to call.
+
+Neither method is specific to `kofn`. As a check, the mean of the
+observed lifetimes estimates the same quantity without a model:
+
+``` r
+round(c(mean = mean(df$t), se = sd(df$t) / sqrt(nrow(df))), 3)
+#>  mean    se 
+#> 2.470 0.175
+```
 
 ## What had to be specialized
 
@@ -277,18 +288,17 @@ what did `kofn` actually have to write? Three kinds of thing:
 loglik.exp_kofn <- function(model) {
   function(df, par) {
     # Inclusion-exclusion expansion for k = m (parallel).
-    # Critical-state enumeration for general k.
-    # Interval-censored contributions for Scheme 1 rows.
+    # Delegation to dist.structure for general k.
+    # Exact, right-, left- and interval-censored system lifetimes.
     ...
   }
 }
 ```
 
 This is where the domain work lives: the IE expansion for exponential
-parallel, the critical-state enumeration for general k, the truncated
-Weibull moments for the EM E-step, and the interval-censoring
-contributions for Scheme 1. These could not be inherited because they
-encode the physics of k-out-of-m censoring.
+parallel, the truncated Weibull moments for the EM E-step, and the joint
+likelihood of component inspections (Scheme 1). These could not be
+inherited because they encode the physics of k-out-of-m censoring.
 
 **2. Data-generating processes**. `rdata.exp_kofn` and `rdata.wei_kofn`
 implement the forward simulator (generate component lifetimes, compute
@@ -311,8 +321,7 @@ components, would do exactly what `kofn` does:
 
 1.  Define a new S3 class (e.g., `dag_system`) inheriting from
     `likelihood_model`.
-2.  Implement `loglik.dag_system`, `score.dag_system`, and
-    `rdata.dag_system`.
+2.  Implement `loglik.dag_system` and `rdata.dag_system`.
 3.  Arrange for `fit.dag_system` to call `solve_mle` (or a custom
     `compositional.mle` strategy).
 
@@ -338,7 +347,7 @@ alternative implementations stay small.
 - [`vignette("getting-started", package = "likelihood.model")`](https://queelius.github.io/likelihood.model/articles/getting-started.html)
   goes deeper on the likelihood calculus generics.
 - [`vignette("algebraic-mle-integration", package = "likelihood.model")`](https://queelius.github.io/likelihood.model/articles/algebraic-mle-integration.html)
-  covers the `fisher_mle` class and how it inherits from `mle`.
+  covers the `fisher_mle` class and how it inherits from `mle_fit`.
 - [`vignette("strategy-design", package = "compositional.mle")`](https://queelius.github.io/compositional.mle/articles/strategy-design.html)
   details the composition operators and why SICP-style closure matters
   for solvers.

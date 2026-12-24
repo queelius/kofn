@@ -20,7 +20,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">kofn</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -155,26 +155,25 @@ layers.</p>
 <div class="section level2">
 <h2 id="a-running-example">A running example<a class="anchor" aria-label="anchor" href="#a-running-example"></a>
 </h2>
-<p>We will use a 3-component series system. The system fails when the
-first component fails (series,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">k = 1</annotation></semantics></math>);
-component lifetimes are i.i.d. exponential with unknown rates. Series is
-the cleanest case for demonstrating the ecosystem generics; richer
-configurations (and the identifiability issues that come with them) are
-the subject of other vignettes.</p>
+<p>We will use a 2-component parallel system. The system fails when both
+components have failed
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mi>m</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">k = m = 2</annotation></semantics></math>);
+component lifetimes are independent and exponential with unknown rates.
+A series system would not do: its lifetimes depend on the rates only
+through their sum.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/queelius/kofn" class="external-link">kofn</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/queelius/flexhaz" class="external-link">flexhaz</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/kofn.html">kofn</a></span><span class="op">(</span>k <span class="op">=</span> <span class="fl">1</span>, m <span class="op">=</span> <span class="fl">3</span>, component <span class="op">=</span> <span class="fu"><a href="https://queelius.github.io/flexhaz/reference/dfr_exponential.html" class="external-link">dfr_exponential</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/kofn.html">kofn</a></span><span class="op">(</span>k <span class="op">=</span> <span class="fl">2</span>, m <span class="op">=</span> <span class="fl">2</span>, component <span class="op">=</span> <span class="fu"><a href="https://queelius.github.io/flexhaz/reference/dfr_exponential.html" class="external-link">dfr_exponential</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">gen</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/likelihood.model/reference/rdata.html" class="external-link">rdata</a></span><span class="op">(</span><span class="va">model</span><span class="op">)</span></span>
-<span><span class="va">df</span>    <span class="op">&lt;-</span> <span class="fu">gen</span><span class="op">(</span>theta <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.3</span>, <span class="fl">0.8</span>, <span class="fl">1.5</span><span class="op">)</span>, n <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
+<span><span class="va">df</span>    <span class="op">&lt;-</span> <span class="fu">gen</span><span class="op">(</span>theta <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">1.5</span><span class="op">)</span>, n <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">df</span>, <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">#&gt;            t omega</span></span>
-<span><span class="co">#&gt; 1 0.54158264 exact</span></span>
-<span><span class="co">#&gt; 2 0.08642963 exact</span></span>
-<span><span class="co">#&gt; 3 0.16561603 exact</span></span></code></pre></div>
+<span><span class="co">#&gt;           t omega</span></span>
+<span><span class="co">#&gt; 1 0.5415826 exact</span></span>
+<span><span class="co">#&gt; 2 1.3217905 exact</span></span>
+<span><span class="co">#&gt; 3 0.5669821 exact</span></span></code></pre></div>
 <p>The object <code>model</code> is our entry point into the ecosystem.
 It is an S3 object inheriting from both <code>kofn</code> and
 <code>likelihood_model</code>.</p>
@@ -198,17 +197,18 @@ model and get back a function that takes data.</p>
 <span><span class="va">sc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/likelihood.model/reference/score.html" class="external-link">score</a></span><span class="op">(</span><span class="va">model</span><span class="op">)</span>                   <span class="co"># sc: function(df, par) -&gt; gradient</span></span>
 <span><span class="va">H</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/likelihood.model/reference/hess_loglik.html" class="external-link">hess_loglik</a></span><span class="op">(</span><span class="va">model</span><span class="op">)</span>             <span class="co"># H:  function(df, par) -&gt; Hessian</span></span>
 <span></span>
-<span><span class="va">par0</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.3</span>, <span class="fl">0.8</span>, <span class="fl">1.5</span><span class="op">)</span></span>
+<span><span class="va">par0</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">1.5</span><span class="op">)</span></span>
 <span><span class="fu">ll</span><span class="op">(</span><span class="va">df</span>, <span class="va">par0</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] -22.51077</span></span>
+<span><span class="co">#&gt; [1] -367.7475</span></span>
 <span><span class="fu">sc</span><span class="op">(</span><span class="va">df</span>, <span class="va">par0</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] -6.946891 -6.946891 -6.946891</span></span></code></pre></div>
-<p>The package implements <code>loglik.exp_kofn</code> and
-<code>score.exp_kofn</code> as S3 methods. The generic dispatch is what
-makes it possible for any other package, one that only knows about
-<code>likelihood_model</code> objects, to consume a <code>kofn</code>
-model without knowing anything about k-out-of-m systems. This is the
-payoff of conforming to a published interface.</p>
+<span><span class="co">#&gt; [1] -60.362404  -4.379253</span></span></code></pre></div>
+<p>The package implements only <code>loglik.exp_kofn</code>.
+<code>score</code> and <code>hess_loglik</code> fall back on the
+numerical derivatives of <code>likelihood.model</code>. The generic
+dispatch is what makes it possible for any other package, one that only
+knows about <code>likelihood_model</code> objects, to consume a
+<code>kofn</code> model without knowing anything about k-out-of-m
+systems. This is the payoff of conforming to a published interface.</p>
 <p><code>likelihood.model</code> also provides <code>rdata</code> (a
 closure factory for simulating data from the model) and
 <code>assumptions</code> (a description of what the model assumes).
@@ -217,21 +217,21 @@ closure factory for simulating data from the model) and
 <code class="sourceCode R"><span><span class="fu"><a href="https://queelius.github.io/likelihood.model/reference/assumptions.html" class="external-link">assumptions</a></span><span class="op">(</span><span class="va">model</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span>              <span class="co"># first 3 assumptions</span></span>
 <span><span class="co">#&gt; [1] "independent component lifetimes"             </span></span>
 <span><span class="co">#&gt; [2] "exponential component lifetime distributions"</span></span>
-<span><span class="co">#&gt; [3] "1-out-of-3 system structure"</span></span></code></pre></div>
+<span><span class="co">#&gt; [3] "2-out-of-2 system structure"</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="layer-2-the-optimizer-compositional-mle">Layer 2: the optimizer (<code>compositional.mle</code>)<a class="anchor" aria-label="anchor" href="#layer-2-the-optimizer-compositional-mle"></a>
 </h2>
 <p><code>fit(model)</code> returns a closure that optimizes the
 likelihood. Internally it delegates to <code><a href="../reference/solve_mle.html">kofn::solve_mle</a></code>,
-which wraps <code>compositional.mle</code>’s L-BFGS-B primary solver
-with a log-scale Nelder-Mead fallback. That detail is intentionally
-opaque to the caller.</p>
+which runs <code>compositional.mle</code>’s BFGS solver over the
+logarithms of the parameters, with Nelder-Mead as a fallback. That
+detail is intentionally opaque to the caller.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_fn</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/fit.html" class="external-link">fit</a></span><span class="op">(</span><span class="va">model</span><span class="op">)</span></span>
 <span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">fit_fn</span><span class="op">(</span><span class="va">df</span>, n_starts <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 1.458 0.581 0.163</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 0.439 1.330</span></span></code></pre></div>
 <p>What if you want a different optimization strategy? You do not have
 to write a new solver. You compose existing ones:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
@@ -245,23 +245,25 @@ to write a new solver. You compose existing ones:</p>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Sequential: grid search as a warm start, then L-BFGS-B for polish</span></span>
-<span><span class="va">strategy</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/compositional.mle/reference/grid_search.html" class="external-link">grid_search</a></span><span class="op">(</span>lower <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0.05</span>, <span class="fl">3</span><span class="op">)</span>,</span>
-<span>                         upper <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">2.0</span>, <span class="fl">3</span><span class="op">)</span>, n <span class="op">=</span> <span class="fl">3</span><span class="op">)</span> <span class="op"><a href="https://queelius.github.io/compositional.mle/reference/grapes-greater-than-greater-than-grapes.html" class="external-link">%&gt;&gt;%</a></span></span>
-<span>            <span class="fu"><a href="https://queelius.github.io/compositional.mle/reference/lbfgsb.html" class="external-link">lbfgsb</a></span><span class="op">(</span>lower <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1e-10</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">res_chain</span> <span class="op">&lt;-</span> <span class="fu">strategy</span><span class="op">(</span><span class="va">prob</span>, theta0 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">strategy</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/compositional.mle/reference/grid_search.html" class="external-link">grid_search</a></span><span class="op">(</span>lower <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0.05</span>, <span class="fl">2</span><span class="op">)</span>,</span>
+<span>                         upper <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">2.0</span>, <span class="fl">2</span><span class="op">)</span>, n <span class="op">=</span> <span class="fl">5</span><span class="op">)</span> <span class="op"><a href="https://queelius.github.io/compositional.mle/reference/grapes-greater-than-greater-than-grapes.html" class="external-link">%&gt;&gt;%</a></span></span>
+<span>            <span class="fu"><a href="https://queelius.github.io/compositional.mle/reference/lbfgsb.html" class="external-link">lbfgsb</a></span><span class="op">(</span>lower <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1e-10</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">res_chain</span> <span class="op">&lt;-</span> <span class="fu">strategy</span><span class="op">(</span><span class="va">prob</span>, theta0 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">res_chain</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">#&gt;  Var1  Var2  Var3 </span></span>
-<span><span class="co">#&gt; 0.084 0.084 2.034</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 1.330 0.439</span></span></code></pre></div>
 <p>The <code>%&gt;&gt;%</code> operator is <strong>sequential
 composition</strong>: run the first solver, pipe its estimate into the
 second. There is also <code>%|%</code> (<strong>parallel race</strong>),
 which runs two solvers in parallel and keeps whichever gets a higher
 log-likelihood:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">race</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/compositional.mle/reference/lbfgsb.html" class="external-link">lbfgsb</a></span><span class="op">(</span>lower <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1e-10</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span> <span class="op"><a href="https://queelius.github.io/compositional.mle/reference/race_operator.html" class="external-link">%|%</a></span> <span class="fu"><a href="https://queelius.github.io/compositional.mle/reference/nelder_mead.html" class="external-link">nelder_mead</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="va">res_race</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/compositional.mle/reference/race.html" class="external-link">race</a></span><span class="op">(</span><span class="va">prob</span>, theta0 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">race</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/compositional.mle/reference/lbfgsb.html" class="external-link">lbfgsb</a></span><span class="op">(</span>lower <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1e-10</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span> <span class="op"><a href="https://queelius.github.io/compositional.mle/reference/race_operator.html" class="external-link">%|%</a></span> <span class="fu"><a href="https://queelius.github.io/compositional.mle/reference/nelder_mead.html" class="external-link">nelder_mead</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="va">res_race</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/compositional.mle/reference/race.html" class="external-link">race</a></span><span class="op">(</span><span class="va">prob</span>, theta0 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">res_race</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 0.734 0.734 0.734</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 0.439 1.330</span></span></code></pre></div>
+<p>The estimates agree except for their order. Swapping the two
+components leaves the likelihood of system lifetimes unchanged, so there
+are two equal maxima.</p>
 <p>Neither composition operator is defined in <code>kofn</code>. They
 apply to any MLE problem specified through <code>mle_problem</code>.
 <code>kofn</code> simply built its likelihood to be compatible.</p>
@@ -277,47 +279,45 @@ from <code>algebraic.mle</code> (or methods that
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/queelius/algebraic.mle" class="external-link">algebraic.mle</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span>                  <span class="co"># point estimates</span></span>
-<span><span class="co">#&gt; [1] 1.458 0.581 0.163</span></span>
+<span><span class="co">#&gt; [1] 0.439 1.330</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://queelius.github.io/algebraic.mle/reference/se.html" class="external-link">se</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span>                    <span class="co"># standard errors</span></span>
-<span><span class="co">#&gt; [1]  6.232 14.575 30.840</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, <span class="op">]</span>        <span class="co"># 95% CIs, first three params</span></span>
-<span><span class="co">#&gt;           2.5%  97.5%</span></span>
-<span><span class="co">#&gt; param1 -10.757 13.673</span></span>
-<span><span class="co">#&gt; param2 -27.985 29.146</span></span>
-<span><span class="co">#&gt; param3 -60.282 60.608</span></span>
+<span><span class="co">#&gt; [1] 0.034 0.259</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span>               <span class="co"># 95% confidence intervals</span></span>
+<span><span class="co">#&gt;         2.5% 97.5%</span></span>
+<span><span class="co">#&gt; param1 0.372 0.505</span></span>
+<span><span class="co">#&gt; param2 0.823 1.837</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span>                          <span class="co"># log-likelihood</span></span>
-<span><span class="co">#&gt; 'log Lik.' -21.05276 (df=3)</span></span>
+<span><span class="co">#&gt; 'log Lik.' -365.4126 (df=2)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span>; <span class="fu"><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span>                   <span class="co"># information criteria</span></span>
-<span><span class="co">#&gt; [1] 48.10552</span></span>
-<span><span class="co">#&gt; [1] 55.92103</span></span>
+<span><span class="co">#&gt; [1] 734.8251</span></span>
+<span><span class="co">#&gt; [1] 741.4218</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span>; <span class="fu"><a href="https://queelius.github.io/algebraic.dist/reference/nparams.html" class="external-link">nparams</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span>              <span class="co"># bookkeeping</span></span>
-<span><span class="co">#&gt; [1] 100</span></span>
-<span><span class="co">#&gt; [1] 3</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 200</span></span>
+<span><span class="co">#&gt; [1] 2</span></span></code></pre></div>
 <p>Beyond the classics, <code>algebraic.mle</code> supplies
 inference-theoretic machinery:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://queelius.github.io/algebraic.mle/reference/bias.html" class="external-link">bias</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span>                  <span class="co"># O(1/n) bias (zero for MLE at truth)</span></span>
-<span><span class="co">#&gt; [1] 0 0 0</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://queelius.github.io/algebraic.mle/reference/observed_fim.html" class="external-link">observed_fim</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span>  <span class="co"># observed Fisher information</span></span>
-<span><span class="co">#&gt;      [,1] [,2] [,3]</span></span>
-<span><span class="co">#&gt; [1,] 43.8 17.5  4.9</span></span>
-<span><span class="co">#&gt; [2,] 17.5  7.0  2.0</span></span>
-<span><span class="co">#&gt; [3,]  4.9  2.0  0.6</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://queelius.github.io/algebraic.mle/reference/observed_fim.html" class="external-link">observed_fim</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span>          <span class="co"># observed Fisher information</span></span>
+<span><span class="co">#&gt;       [,1] [,2]</span></span>
+<span><span class="co">#&gt; [1,] 993.3 44.7</span></span>
+<span><span class="co">#&gt; [2,]  44.7 17.0</span></span></code></pre></div>
 <p>The payoff for bundling these under one class becomes clear when we
 compose estimates. Suppose we run the same experiment twice (independent
 replicates) and want to pool them:</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">df2</span>  <span class="op">&lt;-</span> <span class="fu">gen</span><span class="op">(</span>theta <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.3</span>, <span class="fl">0.8</span>, <span class="fl">1.5</span><span class="op">)</span>, n <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">df2</span>  <span class="op">&lt;-</span> <span class="fu">gen</span><span class="op">(</span>theta <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">1.5</span><span class="op">)</span>, n <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span>
 <span><span class="va">res1</span> <span class="op">&lt;-</span> <span class="fu">fit_fn</span><span class="op">(</span><span class="va">df</span>,  n_starts <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span>
 <span><span class="va">res2</span> <span class="op">&lt;-</span> <span class="fu">fit_fn</span><span class="op">(</span><span class="va">df2</span>, n_starts <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">pooled</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/algebraic.mle/reference/combine.html" class="external-link">combine</a></span><span class="op">(</span><span class="va">res1</span>, <span class="va">res2</span><span class="op">)</span>        <span class="co"># inverse-variance weighted</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">pooled</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1]  2.207 -1.362  0.393</span></span>
+<span><span class="co">#&gt; [1] 0.454 1.404</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://queelius.github.io/algebraic.mle/reference/se.html" class="external-link">se</a></span><span class="op">(</span><span class="va">pooled</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1]  7.005  5.752 81.762</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs</a></span><span class="op">(</span><span class="va">pooled</span><span class="op">)</span>                         <span class="co"># 200 = 100 + 100</span></span>
-<span><span class="co">#&gt; [1] 200</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 0.024 0.225</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs</a></span><span class="op">(</span><span class="va">pooled</span><span class="op">)</span>                         <span class="co"># 400 = 200 + 200</span></span>
+<span><span class="co">#&gt; [1] 400</span></span></code></pre></div>
+<p>Pooling needs the components in the same order in both fits. Here the
+default starting values put the slower component first both times.</p>
 <p><code>combine</code> is not a <code>kofn</code> function. It is
 defined in <code>algebraic.mle</code> for any MLE object whose
 asymptotic covariance is known. <code>kofn</code> gets it because it
@@ -336,20 +336,27 @@ corresponding multivariate normal distribution, at which point the full
 <span><span class="co">#&gt; [1] "mvn"               "multivariate_dist" "continuous_dist"  </span></span>
 <span><span class="co">#&gt; [4] "dist"</span></span></code></pre></div>
 <p>This matters when you want to reason about the sampling distribution
-of derived quantities. For a redundant system, the mean time to the
-first failure is a nonlinear function of the rates; its sampling
-distribution can be obtained through the delta method, but
-<code><a href="https://queelius.github.io/algebraic.dist/reference/rmap.html" class="external-link">algebraic.mle::rmap</a></code> does the bookkeeping automatically:</p>
+of derived quantities. The mean lifetime of the system is a nonlinear
+function of the rates. <code><a href="https://queelius.github.io/algebraic.dist/reference/rmap.html" class="external-link">algebraic.mle::rmap</a></code> finds its
+standard error with the delta method, which is the default:</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># g(lambda) = 1/sum(lambda): mean time to first failure (series system)</span></span>
-<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">lam</span><span class="op">)</span> <span class="fl">1</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">lam</span><span class="op">)</span></span>
-<span><span class="va">res_mttff</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/algebraic.dist/reference/rmap.html" class="external-link">rmap</a></span><span class="op">(</span><span class="va">res</span>, <span class="va">g</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">res_mttff</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span>            <span class="co"># point estimate</span></span>
-<span><span class="co">#&gt; [1] 0.454</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://queelius.github.io/algebraic.mle/reference/se.html" class="external-link">se</a></span><span class="op">(</span><span class="va">res_mttff</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span>              <span class="co"># delta-method SE</span></span>
-<span><span class="co">#&gt; [1] 0.4461</span></span></code></pre></div>
-<p>The delta method is general. Nothing above is specific to
-<code>kofn</code>.</p>
+<code class="sourceCode R"><span><span class="co"># Mean of the larger of two exponential lifetimes</span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">lam</span><span class="op">)</span> <span class="fl">1</span> <span class="op">/</span> <span class="va">lam</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span> <span class="op">+</span> <span class="fl">1</span> <span class="op">/</span> <span class="va">lam</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span> <span class="op">-</span> <span class="fl">1</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">lam</span><span class="op">)</span></span>
+<span><span class="va">res_mean</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://queelius.github.io/algebraic.dist/reference/rmap.html" class="external-link">rmap</a></span><span class="op">(</span><span class="va">res</span>, <span class="va">g</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">res_mean</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span>             <span class="co"># point estimate</span></span>
+<span><span class="co">#&gt; [1] 2.466</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://queelius.github.io/algebraic.mle/reference/se.html" class="external-link">se</a></span><span class="op">(</span><span class="va">res_mean</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span>               <span class="co"># delta-method SE</span></span>
+<span><span class="co">#&gt; [1] 0.155</span></span></code></pre></div>
+<p><code>rmap(res, g, method = "mc")</code> simulates from the normal
+approximation instead. Use it when <code>g</code> is not differentiable.
+Its answer changes a little from call to call.</p>
+<p>Neither method is specific to <code>kofn</code>. As a check, the mean
+of the observed lifetimes estimates the same quantity without a
+model:</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">df</span><span class="op">$</span><span class="va">t</span><span class="op">)</span>, se <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/sd.html" class="external-link">sd</a></span><span class="op">(</span><span class="va">df</span><span class="op">$</span><span class="va">t</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">df</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="co">#&gt;  mean    se </span></span>
+<span><span class="co">#&gt; 2.470 0.175</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="what-had-to-be-specialized">What had to be specialized<a class="anchor" aria-label="anchor" href="#what-had-to-be-specialized"></a>
@@ -359,21 +366,20 @@ So what did <code>kofn</code> actually have to write? Three kinds of
 thing:</p>
 <p><strong>1. The likelihood itself</strong>, which encodes k-out-of-m
 censoring:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># R/exp_kofn.R (simplified)</span></span>
 <span><span class="va">loglik.exp_kofn</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">model</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="kw">function</span><span class="op">(</span><span class="va">df</span>, <span class="va">par</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="co"># Inclusion-exclusion expansion for k = m (parallel).</span></span>
-<span>    <span class="co"># Critical-state enumeration for general k.</span></span>
-<span>    <span class="co"># Interval-censored contributions for Scheme 1 rows.</span></span>
+<span>    <span class="co"># Delegation to dist.structure for general k.</span></span>
+<span>    <span class="co"># Exact, right-, left- and interval-censored system lifetimes.</span></span>
 <span>    <span class="va">...</span></span>
 <span>  <span class="op">}</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <p>This is where the domain work lives: the IE expansion for exponential
-parallel, the critical-state enumeration for general k, the truncated
-Weibull moments for the EM E-step, and the interval-censoring
-contributions for Scheme 1. These could not be inherited because they
-encode the physics of k-out-of-m censoring.</p>
+parallel, the truncated Weibull moments for the EM E-step, and the joint
+likelihood of component inspections (Scheme 1). These could not be
+inherited because they encode the physics of k-out-of-m censoring.</p>
 <p><strong>2. Data-generating processes</strong>.
 <code>rdata.exp_kofn</code> and <code>rdata.wei_kofn</code> implement
 the forward simulator (generate component lifetimes, compute system
@@ -397,8 +403,8 @@ does:</p>
 <ol style="list-style-type: decimal">
 <li>Define a new S3 class (e.g., <code>dag_system</code>) inheriting
 from <code>likelihood_model</code>.</li>
-<li>Implement <code>loglik.dag_system</code>,
-<code>score.dag_system</code>, and <code>rdata.dag_system</code>.</li>
+<li>Implement <code>loglik.dag_system</code> and
+<code>rdata.dag_system</code>.</li>
 <li>Arrange for <code>fit.dag_system</code> to call
 <code>solve_mle</code> (or a custom <code>compositional.mle</code>
 strategy).</li>
@@ -433,7 +439,7 @@ goes deeper on the likelihood calculus generics.</li>
 <li>
 <code><a href="https://queelius.github.io/likelihood.model/articles/algebraic-mle-integration.html" class="external-link">vignette("algebraic-mle-integration", package = "likelihood.model")</a></code>
 covers the <code>fisher_mle</code> class and how it inherits from
-<code>mle</code>.</li>
+<code>mle_fit</code>.</li>
 <li>
 <code><a href="https://queelius.github.io/compositional.mle/articles/strategy-design.html" class="external-link">vignette("strategy-design", package = "compositional.mle")</a></code>
 details the composition operators and why SICP-style closure matters for

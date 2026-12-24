@@ -25,7 +25,7 @@ data-generating process (DGP) and topology queries are delegated to
 # A 2-of-3 exponential system: system fails when 2 of 3 components fail.
 model <- kofn(k = 2, m = 3, component = dfr_exponential())
 
-# Generate 200 complete (Scheme 0) observations.
+# Generate 100 exact system lifetimes (Scheme 0).
 gen <- rdata(model)
 df <- gen(theta = c(1, 2, 3), n = 100)
 
@@ -35,19 +35,23 @@ result <- fitter(df, n_starts = 1)
 result$converged
 #> [1] TRUE
 coef(result)
-#> [1] 1.684274 1.684549 1.682958
+#> [1] 1.683994 1.683915 1.684007
 ```
 
-For exponential parallel systems (k = m), only the sum of rates is
-identifiable from system-level data alone; individual rates are not. The
-sum typically recovers well:
+System lifetimes do not say which component is which, so the rates can
+only be recovered up to their order. They also say little about how much
+the rates differ, and here the estimates came out equal. The sum of the
+rates is easier to estimate:
 
 ``` r
 sum(coef(result))
-#> [1] 5.051782
+#> [1] 5.051916
 sum(c(1, 2, 3))
 #> [1] 6
 ```
+
+In a series system (`k = 1`), the lifetimes depend on the rates only
+through their sum, so the individual rates cannot be estimated at all.
 
 ## Convention
 
@@ -99,14 +103,15 @@ gen_wei <- rdata(model_wei)
 df_wei <- gen_wei(theta = c(1.5, 2.0, 2.0, 3.0), n = 100)
 result_wei <- fit(model_wei)(df_wei, n_starts = 1)
 result_wei$shapes
-#> [1] 1.892926 2.470886
+#> [1] 1.896069 2.471039
 result_wei$scales
-#> [1] 1.485970 3.640238
+#> [1] 1.486237 3.640374
 ```
 
 For parallel Weibull systems (`k = m`), `method = "em"` uses an EM
 algorithm treating the identity of the last-failing component as latent.
-For general k, use `method = "mle"` (direct L-BFGS-B).
+For general k, use `method = "mle"`, which maximizes the likelihood
+directly.
 
 ## Periodic inspection (Scheme 1)
 
@@ -118,13 +123,14 @@ s1gen <- rdata_scheme1(model)
 df_s1 <- s1gen(theta = c(1, 2, 3), n = 200, delta = 0.5)
 ll_s1 <- loglik_scheme1(model)
 ll_s1(df_s1, c(1, 2, 3))
-#> [1] -731.7861
+#> [1] -538.5169
 ```
 
 ## Masked cause-of-failure
 
 When you observe system failure and a candidate set (superset of the
-truly-failed components) rather than knowing which components failed:
+truly-failed components) rather than knowing which components failed.
+The masked likelihood takes exact and right-censored system lifetimes:
 
 ``` r
 rgen <- rdata_masked(model)
@@ -147,8 +153,9 @@ res <- compare_fisher_info(
 res$median_det
 ```
 
-This runs `n_rep` replications of each scheme and reports the median
-determinant of the observed information matrix per scheme.
+This reports a determinant of the information matrix per scheme: the
+expected information for system lifetimes and for complete data, and the
+median over `n_rep` simulated samples for periodic inspection.
 
 ## What’s next
 

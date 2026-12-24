@@ -23,13 +23,14 @@ fit(object, ...)
 
 ## Value
 
-A function `function(df, par0 = NULL, n_starts = 5L)` returning a
-fisher_mle object (from likelihood.model).
+A function `function(df, par0 = NULL, n_starts = 5L)` returning a fitted
+model (class `mle_fit`, from algebraic.mle).
 
 ## Details
 
-Uses multi-start optimization with L-BFGS-B as primary solver and
-Nelder-Mead on the log-scale as fallback. Standard errors are computed
+Uses multi-start optimization with
+[`solve_mle`](https://queelius.github.io/kofn/reference/solve_mle.md),
+which describes what `converged` means. Standard errors are computed
 from the observed Fisher information (negative Hessian) at the MLE.
 
 ## Examples
@@ -37,13 +38,10 @@ from the observed Fisher information (negative Hessian) at the MLE.
 ``` r
 # \donttest{
 model <- kofn(k = 2, m = 2, component = dfr_exponential())
-#> Error in dfr_exponential(): could not find function "dfr_exponential"
 set.seed(42)
 df <- rdata(model)(c(1, 2), n = 50)
-#> Error: object 'model' not found
 result <- fit(model)(df)
-#> Error: object 'model' not found
 coef(result)
-#> Error: object 'result' not found
+#> [1] 0.7739143 3.7111874
 # }
 ```

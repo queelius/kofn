@@ -21,14 +21,6 @@ S3 methods for the likelihood.model protocol.
   : Log-likelihood for exponential k-out-of-n model
 - [`loglik(`*`<wei_kofn>`*`)`](https://queelius.github.io/kofn/reference/loglik.wei_kofn.md)
   : Log-likelihood for Weibull k-out-of-n system
-- [`score(`*`<exp_kofn>`*`)`](https://queelius.github.io/kofn/reference/score.exp_kofn.md)
-  : Score function for exponential k-out-of-n model
-- [`score(`*`<wei_kofn>`*`)`](https://queelius.github.io/kofn/reference/score.wei_kofn.md)
-  : Score function for Weibull k-out-of-n system
-- [`hess_loglik(`*`<exp_kofn>`*`)`](https://queelius.github.io/kofn/reference/hess_loglik.exp_kofn.md)
-  : Hessian of the log-likelihood for exponential k-out-of-n model
-- [`hess_loglik(`*`<wei_kofn>`*`)`](https://queelius.github.io/kofn/reference/hess_loglik.wei_kofn.md)
-  : Hessian of log-likelihood for Weibull k-out-of-n system
 - [`fit(`*`<exp_kofn>`*`)`](https://queelius.github.io/kofn/reference/fit.exp_kofn.md)
   : MLE fitting for exponential k-out-of-n model
 - [`fit(`*`<wei_kofn>`*`)`](https://queelius.github.io/kofn/reference/fit.wei_kofn.md)
@@ -62,7 +54,7 @@ Composable observation schemes for censored and inspected data.
 ## Periodic inspection (Scheme 1)
 
 - [`loglik_scheme1()`](https://queelius.github.io/kofn/reference/loglik_scheme1.md)
-  : Log-likelihood for Scheme 1 (periodic inspection) parallel system
+  : Log-likelihood for Scheme 1 (periodic inspection)
 - [`rdata_scheme1()`](https://queelius.github.io/kofn/reference/rdata_scheme1.md)
   : Generate Scheme 1 (periodic inspection) data
 - [`fit_scheme1()`](https://queelius.github.io/kofn/reference/fit_scheme1.md)
@@ -87,8 +79,7 @@ Inclusion-exclusion expansion for parallel exponential systems.
 - [`ie_expand()`](https://queelius.github.io/kofn/reference/ie_expand.md)
   : Inclusion-exclusion expansion of a product of CDFs
 - [`w_j_exact()`](https://queelius.github.io/kofn/reference/w_j_exact.md)
-  : Compute w_j(t) = f_j(t) \* prod_i != j F_i(t) for exponential
-  components
+  : Component weight for exponential parallel systems
 - [`w_j_integral()`](https://queelius.github.io/kofn/reference/w_j_integral.md)
   : Closed-form integral of w_j(t) over an interval
 - [`F_sys_exp()`](https://queelius.github.io/kofn/reference/F_sys_exp.md)

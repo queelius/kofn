@@ -15,10 +15,10 @@ only partially observed:
 
 - **1 component** is observed exactly (the one that triggered system
   failure)
-- **k − 1 components** are right-censored (still functioning at system
-  failure)
-- **m − k components** are left-censored (already failed, but we don’t
+- **k − 1 components** are left-censored (already failed, but we don’t
   know when)
+- **m − k components** are right-censored (still functioning at system
+  failure)
 
 The `kofn` package provides maximum likelihood estimation of component
 lifetime parameters from this structured censoring, supporting
@@ -27,7 +27,7 @@ observation schemes.
 
 ## Why This Matters
 
-**Parallel systems** (k = n) are the hardest case: all components have
+**Parallel systems** (k = m) are the hardest case: all components have
 failed by the time the system fails, but we only observe the system
 failure time, not the individual failure times. The last-to-fail
 component is observed exactly; all others are deeply left-censored.
@@ -51,7 +51,7 @@ remotes::install_github("queelius/kofn")
 library(kofn)
 
 # Create a parallel system model (k=m) with 3 exponential components
-model <- kofn(k = 3, m = 3, family = "exponential")
+model <- kofn(k = 3, m = 3, component = dfr_exponential())
 
 # Generate data: true rates = (0.5, 0.3, 0.2)
 gen <- rdata(model)
@@ -78,7 +78,7 @@ computes truncated Weibull moments via incomplete gamma functions.
 
 ``` r
 # Weibull parallel system with EM estimation
-model_wei <- kofn(k = 2, m = 2, family = "weibull", method = "em")
+model_wei <- kofn(k = 2, m = 2, component = dfr_weibull(), method = "em")
 gen <- rdata(model_wei)
 set.seed(42)
 df <- gen(theta = c(1.5, 2.0, 2.0, 3.0), n = 300)
@@ -106,9 +106,11 @@ s1_fitter <- fit_scheme1(model_wei)
 result_s1 <- s1_fitter(df_s1, n_starts = 3)
 ```
 
-Shape RMSE drops by an order of magnitude: even coarse inspection
-intervals provide dramatic improvement for the worst-estimated
-components.
+In the simulation in
+[`vignette("periodic-inspection")`](https://queelius.github.io/kofn/articles/periodic-inspection.md),
+the typical error of the fast component’s shape falls from 0.35 to 0.06.
+Even coarse inspection intervals help the worst-estimated components a
+great deal.
 
 ## Topology and DGP
 
@@ -142,8 +144,8 @@ components required). They convert via `k_dist = m - k_kofn + 1`.
 | Feature                        | Description                                                                                                                                                                                                                                                                                           |
 |--------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | **Exponential MLE**            | Closed-form likelihood via inclusion-exclusion expansion for parallel; dist.structure delegation for general k                                                                                                                                                                                        |
-| **Weibull EM**                 | EM algorithm with incomplete gamma E-step and profile M-step                                                                                                                                                                                                                                          |
-| **Direct MLE**                 | L-BFGS-B with Nelder-Mead fallback, multi-start                                                                                                                                                                                                                                                       |
+| **Weibull EM**                 | EM algorithm with incomplete gamma E-step and profile M-step, for exact lifetimes of parallel systems                                                                                                                                                                                                 |
+| **Direct MLE**                 | BFGS with Nelder-Mead fallback, multi-start, independent of the unit of time                                                                                                                                                                                                                          |
 | **Observation schemes**        | Scheme 0 (black box), Scheme 1 (periodic inspection), Scheme 2 (complete), masked cause-of-failure                                                                                                                                                                                                    |
 | **Fisher information**         | Compare information across observation schemes                                                                                                                                                                                                                                                        |
 | **dist.structure integration** | Full topology, signature, importance measures, compositional operations via the distribution protocol                                                                                                                                                                                                 |
@@ -155,9 +157,9 @@ components required). They convert via `k_dist = m - k_kofn + 1`.
 inference:
 
 - [**maskedcauses**](https://github.com/queelius/maskedcauses): Series
-  systems (k = n) with masked cause of failure
+  systems (k = 1) with masked cause of failure
 - [**likelihood.model**](https://github.com/queelius/likelihood.model):
-  Likelihood-based inference generics and `fisher_mle` objects
+  Likelihood-based inference generics
 - [**algebraic.mle**](https://github.com/queelius/algebraic.mle): MLE
   objects with algebraic operations
 
@@ -204,14 +206,6 @@ S3 methods for the likelihood.model protocol.
   : Log-likelihood for exponential k-out-of-n model
 - [`loglik(`*`<wei_kofn>`*`)`](https://queelius.github.io/kofn/reference/loglik.wei_kofn.md)
   : Log-likelihood for Weibull k-out-of-n system
-- [`score(`*`<exp_kofn>`*`)`](https://queelius.github.io/kofn/reference/score.exp_kofn.md)
-  : Score function for exponential k-out-of-n model
-- [`score(`*`<wei_kofn>`*`)`](https://queelius.github.io/kofn/reference/score.wei_kofn.md)
-  : Score function for Weibull k-out-of-n system
-- [`hess_loglik(`*`<exp_kofn>`*`)`](https://queelius.github.io/kofn/reference/hess_loglik.exp_kofn.md)
-  : Hessian of the log-likelihood for exponential k-out-of-n model
-- [`hess_loglik(`*`<wei_kofn>`*`)`](https://queelius.github.io/kofn/reference/hess_loglik.wei_kofn.md)
-  : Hessian of log-likelihood for Weibull k-out-of-n system
 - [`fit(`*`<exp_kofn>`*`)`](https://queelius.github.io/kofn/reference/fit.exp_kofn.md)
   : MLE fitting for exponential k-out-of-n model
 - [`fit(`*`<wei_kofn>`*`)`](https://queelius.github.io/kofn/reference/fit.wei_kofn.md)
@@ -245,7 +239,7 @@ Composable observation schemes for censored and inspected data.
 ## Periodic inspection (Scheme 1)
 
 - [`loglik_scheme1()`](https://queelius.github.io/kofn/reference/loglik_scheme1.md)
-  : Log-likelihood for Scheme 1 (periodic inspection) parallel system
+  : Log-likelihood for Scheme 1 (periodic inspection)
 - [`rdata_scheme1()`](https://queelius.github.io/kofn/reference/rdata_scheme1.md)
   : Generate Scheme 1 (periodic inspection) data
 - [`fit_scheme1()`](https://queelius.github.io/kofn/reference/fit_scheme1.md)
@@ -270,8 +264,7 @@ Inclusion-exclusion expansion for parallel exponential systems.
 - [`ie_expand()`](https://queelius.github.io/kofn/reference/ie_expand.md)
   : Inclusion-exclusion expansion of a product of CDFs
 - [`w_j_exact()`](https://queelius.github.io/kofn/reference/w_j_exact.md)
-  : Compute w_j(t) = f_j(t) \* prod_i != j F_i(t) for exponential
-  components
+  : Component weight for exponential parallel systems
 - [`w_j_integral()`](https://queelius.github.io/kofn/reference/w_j_integral.md)
   : Closed-form integral of w_j(t) over an interval
 - [`F_sys_exp()`](https://queelius.github.io/kofn/reference/F_sys_exp.md)
